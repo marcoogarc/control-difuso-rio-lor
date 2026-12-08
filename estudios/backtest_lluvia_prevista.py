@@ -9,7 +9,7 @@ f = pd.read_csv(os.path.join(AQUI, "datos", "prevision_historica_icon_eu.csv"), 
 f.index = f.index.tz_localize("UTC").tz_convert("Europe/Madrid").tz_localize(None)       # como hace el código operativo
 f = f[~f.index.duplicated(keep="first")].reindex(d.index)
 PERIODOS = {"P018": ("2024-02-01", "2026-09-30"), "A031": ("2024-02-01", "2026-09-30"), "M035": ("2026-06-15", "2026-11-27")}
-NOM = {"P018": "cabecera (1147 m)", "M035": "tramo medio (630 m)", "A031": "final (246 m)"}
+NOM = {"P018": "cabecera (1147 m)", "M035": "tramo medio (633 m)", "A031": "final (231 m)"}
 LEADS = [("dia0", "mejor estimación"), ("dia1", "emitida 1 día antes"), ("dia2", "2 días antes"), ("dia3", "3 días antes"), ("dia4", "4 días antes")]
 
 

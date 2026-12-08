@@ -54,7 +54,12 @@ Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. Una vez inst
 
 ## Cómo funciona
 
-<p align="center"><img src="docs/arquitectura.png" width="680" alt="Esquema del sistema: datos, módulos difusos, cálculo hidrológico y calibración"></p>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/figuras/arquitectura-movil-oscuro.png">
+  <source media="(max-width: 600px)" srcset="docs/figuras/arquitectura-movil-claro.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figuras/arquitectura-oscuro.png">
+  <img src="docs/figuras/arquitectura-claro.png" width="840" alt="Esquema del sistema con un ejemplo calculado: de la lluvia prevista y los datos observados, el difuso M1 y la compuerta de humedad dan el coeficiente de escorrentía, el cálculo hidrológico da el caudal y el difuso M3 la probabilidad de cruzar cada nivel">
+</picture>
 
 ### Dónde está la lógica difusa
 
@@ -69,17 +74,38 @@ Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. Una vez inst
 
 *SI el caudal es **medio** Y la cuenca está **saturada** Y la lluvia es **fuerte** Y el río está **estable**, ENTONCES la escorrentía es **alta**.*
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/figuras/conjuntos-movil-oscuro.png">
+  <source media="(max-width: 600px)" srcset="docs/figuras/conjuntos-movil-claro.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figuras/conjuntos-oscuro.png">
+  <img src="docs/figuras/conjuntos-claro.png" width="840" alt="Conjuntos difusos de las cuatro entradas de M1 y de su salida, el coeficiente de escorrentía">
+</picture>
+
 **2. Compuerta de humedad: ¿está la cuenca recargada?** Tras un verano seco, el suelo se queda casi toda el agua. La compuerta es un grado de pertenencia a «cuenca recargada» según la lluvia acumulada $W$ (memoria de 10 días), y exige más agua si el río va bajo:
 
 ```math
 G = g_0 + (1-g_0)\cdot\mathrm{clip}\left(\frac{W-a}{\Delta},\;0,\;1\right) \qquad a = a_h + (a_s-a_h)\cdot\mu_{bajo}(Q_0)
 ```
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/figuras/compuerta-movil-oscuro.png">
+  <source media="(max-width: 600px)" srcset="docs/figuras/compuerta-movil-claro.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figuras/compuerta-oscuro.png">
+  <img src="docs/figuras/compuerta-claro.png" width="840" alt="Grado de cuenca recargada según la humedad acumulada: empieza a subir a los 31 mm con el río no bajo y a los 52 mm con el río bajo">
+</picture>
+
 **3. M3: ¿va a cruzar el río un nivel de referencia?** El pico previsto tiene un error de ±30 %, así que «pico ≥ nivel» no es una frontera nítida. La razón $r$ = pico previsto / nivel pertenece en cierto grado a *lejos*, *cerca* o *superado*, y de ahí sale una probabilidad calibrada con previsiones pasadas (valores para las primeras 48 h):
 
 ```math
 P(\text{cruzar}) = \frac{\sum_i \mu_i(r)\,c_i}{\sum_i \mu_i(r)} \qquad (c_{lejos};\,c_{cerca};\,c_{superado}) = (0{,}004;\;0{,}163;\;0{,}866)
 ```
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/figuras/m3-movil-oscuro.png">
+  <source media="(max-width: 600px)" srcset="docs/figuras/m3-movil-claro.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figuras/m3-oscuro.png">
+  <img src="docs/figuras/m3-claro.png" width="840" alt="Conjuntos lejos, cerca y superado del cociente entre pico previsto y nivel, y la probabilidad de cruzar que resulta de ellos">
+</picture>
 
 Los niveles de 27, 42 y 96 m³/s son los percentiles 90, 95 y 99 del caudal horario de 2016-2026. **No son oficiales**: los umbrales de la CHMS (200, 280 y 480 m³/s) no se alcanzaron en esos diez años (máximo: 176 m³/s).
 
@@ -130,6 +156,7 @@ python -m unittest discover -s tests -v                        # pruebas (unos 1
 python calibracion_horaria.py --retardos 6,3,1 --exponente-1   # reajusta el modelo (unos minutos); no toca parametros.json
 python estudios/backtest_cadena_completa.py parametros.json    # backtest con lluvia prevista
 python estudios/m3_alerta_difusa.py                            # M3 frente al corte duro
+python diagramas/generar.py --readme                           # redibuja las figuras (necesita Playwright)
 ```
 
 La [lista de estudios](estudios/README.md) dice qué pregunta responde cada script.
@@ -145,6 +172,7 @@ La [lista de estudios](estudios/README.md) dice qué pregunta responde cada scri
 | `app.py`, `web/` | Aplicación local, con el servidor de la biblioteca estándar |
 | `panel.py`, `informe.py`, `fuentes.py` | Registro de predicciones, informes y fuentes de datos |
 | `estudios/` | Un script por pregunta |
+| `diagramas/` | Las figuras de este documento, dibujadas a partir del propio modelo |
 | `datos/` | Datos y [sus condiciones](datos/FUENTES.md) |
 | `resultados/` | Parámetros de cada variante comparada |
 | `tests/` | Pruebas rápidas del modelo, la lógica difusa y la aplicación |

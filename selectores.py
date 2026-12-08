@@ -13,10 +13,10 @@ CAMBIOS RESPECTO A LA V1 (calibrados con 10 años de caudal medio diario de la C
   - 4.ª entrada difusa: tendencia del caudal (bajando / estable / subiendo, en %/día), calculada con el
     caudal de hace 24 h. 'Estable' deja las reglas como estaban; 'bajando' baja y 'subiendo' sube
     medio nivel el coeficiente C. Si no se conoce el caudal de hace 24 h se asume estable.
-  - Conjuntos de 'previa' y 'caudal' anclados a los cuantiles de los datos; 'escala_c' y
-    'f_infiltracion' calibrados contra el caudal medio diario observado.
+  - Conjuntos de 'previa' y 'caudal' anclados a los cuantiles de los datos; 'escala_c', 'f_infiltracion' y la
+    compuerta se calibran con los datos horarios (calibracion_horaria.py).
   - Compuerta difusa de humedad (estudio_compuerta_caudal.py): el C de M1 se multiplica por el grado en que
-    la cuenca está "recargada", según la lluvia acumulada con memoria de 30 días (W). Con caudal bajo hace
+    la cuenca está "recargada", según la lluvia acumulada con memoria de 10 días (W). Con caudal bajo hace
     falta mucha más lluvia acumulada para recargarla. Corrige la sobrestimación con la cuenca seca.
 """
 import json
