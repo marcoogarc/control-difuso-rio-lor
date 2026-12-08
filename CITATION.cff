@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Si usas este proyecto, cítalo así."
+title: "Control difuso del Río Lor"
+type: software
+license: MIT
+repository-code: "https://github.com/marcoogarc/control-difuso-rio-lor"
+authors:
+  - family-names: "García Fuster"
+    given-names: "Marco"
+abstract: "Predicción de caudales y seguimiento de crecidas del río Lor (Lugo) con un sistema híbrido de lógica difusa y modelo hidrológico, validado con diez años de datos horarios."
+keywords: [fuzzy logic, Mamdani, hydrology, flood forecasting, uncertainty]

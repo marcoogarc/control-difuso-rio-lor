@@ -1,0 +1,387 @@
+{
+ "intro": "Las cifras salen de los scripts de <code>calibracion_horaria.py</code> y <code>estudios/</code> (cada tabla indica el suyo). Validación con datos horarios 2023-2026 (168 episodios de al menos 5 mm de lluvia areal), con los modelos ajustados solo con 2016-2022, salvo que se diga otra cosa. Se muestran también los resultados que no favorecen al sistema. <b>Desde el 1-dic-2026 el sistema en uso es el modelo B</b> (difuso M1 + compuerta de humedad, ajustado con los 448 episodios).",
+ "secciones": [
+  {
+   "titulo": "1 · Estudio de ablación: qué aporta cada pieza",
+   "texto": "Se va añadiendo una pieza cada vez, siempre recalibrando con los mismos datos y los mismos retardos por zonas.",
+   "tablas": [
+    {
+     "cab": [
+      "Modelo",
+      "NSE",
+      "RMSE (m³/s)",
+      "MAE (m³/s)",
+      "Pico de las crecidas ≥ 60 m³/s (% del real)",
+      "Crecidas ≥ 95 m³/s detectadas (de 14)"
+     ],
+     "filas": [
+      [
+       "Persistencia (el río se queda como está)",
+       "0,41",
+       "20,2",
+       "8,4",
+       "24 %",
+       "3"
+      ],
+      [
+       "Calibración diaria anterior",
+       "0,62",
+       "16,2",
+       "7,1",
+       "60 %",
+       "4"
+      ],
+      [
+       "A1 · C constante, sin compuerta de humedad",
+       "0,84",
+       "10,6",
+       "4,6",
+       "63 %",
+       "5"
+      ],
+      [
+       "<b>A2 · C constante + compuerta de humedad</b>",
+       "0,89",
+       "8,8",
+       "4,5",
+       "85 %",
+       "9"
+      ],
+      [
+       "B · difuso M1 (81 reglas) + compuerta",
+       "0,88",
+       "9,2",
+       "4,6",
+       "81 %",
+       "8"
+      ],
+      [
+       "E · difuso con forma de C libre + compuerta",
+       "0,87",
+       "9,4",
+       "4,5",
+       "77 %",
+       "8"
+      ],
+      [
+       "<b>F · E + factor de corrección de la lluvia (×1,30)</b>",
+       "0,88",
+       "8,9",
+       "4,4",
+       "88 %",
+       "9"
+      ]
+     ],
+     "resaltar": [
+      3,
+      6
+     ],
+     "nota": "NSE = eficiencia de Nash-Sutcliffe (1 = perfecto). El «factor de lluvia» de F indica que la lluvia real sobre la cuenca sería ~30 % mayor que la medida (los pluviómetros captan ~23 % menos); con él la fracción de infiltración deja de pegarse a su tope. Fuente: <code>calibracion_horaria.py</code> (resultados/horarios/A1, A2, B, E, F)."
+    },
+    {
+     "cab": [
+      "Diferencia de RMSE respecto a A2",
+      "Δ RMSE (m³/s)",
+      "IC 90 % (bootstrap pareado por episodios)"
+     ],
+     "filas": [
+      [
+       "A1 · sin compuerta",
+       "+1,71",
+       "[+0,94; +2,48]"
+      ],
+      [
+       "B · difuso M1 + compuerta",
+       "+0,39",
+       "[+0,09; +0,66]"
+      ],
+      [
+       "E · difuso con C libre",
+       "+0,54",
+       "[+0,12; +0,97]"
+      ],
+      [
+       "F · E + factor de lluvia",
+       "+0,09",
+       "[−0,72; +1,10]"
+      ],
+      [
+       "Calibración diaria anterior",
+       "+7,23",
+       "[+4,58; +9,70]"
+      ]
+     ],
+     "nota": "Positivo = peor que A2. Fuente: <code>estudios/bootstrap_modelos_horarios.py</code>."
+    }
+   ],
+   "conclusion": "Lo que más aporta es la compuerta de humedad (una pertenencia difusa a «cuenca recargada») sobre una calibración horaria. El difuso M1 de 81 reglas no mejora la exactitud sobre un C constante una vez que existe la compuerta: B es incluso algo peor que A2. Se adoptó B porque el M1 es la pieza central del proyecto, es interpretable (cada regla se lee en una frase) y el coste es pequeño (un 4 % de RMSE); el módulo de alerta M3 sí aporta valor (sección 4).",
+   "fuente": "calibracion_horaria.py, estudios/bootstrap_modelos_horarios.py"
+  },
+  {
+   "titulo": "2 · Validación cruzada por años hidrológicos (años alternos)",
+   "texto": "Cada mitad de los años se ajusta sin ver sus propios años y se evalúa solo en ellos; así se usan los 448 episodios y no solo 2023-2026. Con la calibración diaria anterior, los años 2016-2022 no son fuera de muestra (se ajustó con ellos).",
+   "tablas": [
+    {
+     "cab": [
+      "Modelo",
+      "NSE (448 episodios)",
+      "RMSE",
+      "MAE",
+      "NSE 2023-26",
+      "RMSE 2023-26",
+      "Aviso a 40 m³/s en 2023-26: aciertos / fallos / falsas alarmas"
+     ],
+     "filas": [
+      [
+       "Calibración diaria anterior",
+       "0,65",
+       "14,0",
+       "5,7",
+       "0,62",
+       "16,2",
+       "28 / 5 / 2"
+      ],
+      [
+       "B · difuso M1 + compuerta",
+       "0,88",
+       "8,4",
+       "3,9",
+       "0,88",
+       "9,2",
+       "31 / 2 / 5"
+      ],
+      [
+       "A2 · C constante + compuerta",
+       "0,88",
+       "8,4",
+       "3,8",
+       "0,88",
+       "8,9",
+       "30 / 3 / 1"
+      ]
+     ],
+     "resaltar": [
+      2
+     ],
+     "nota": "NSE por grupo de años, difuso M1: 0,90 y 0,83 (parámetros actuales: 0,68 y 0,60). Fuente: <code>calibracion_horaria.py --folds 2</code>."
+    }
+   ],
+   "conclusion": "El resultado se mantiene fuera de muestra: la calibración horaria mejora al modelo diario en los dos grupos de años, y el modelo simple (A2) iguala al difuso con menos falsas alarmas.",
+   "fuente": "resultados/horarios/CV2 y CV2A"
+  },
+  {
+   "titulo": "3 · Backtest con previsión real de lluvia (1.023 emisiones diarias, 2024-2026)",
+   "texto": "Cada día a las 00:00 se simula con el modelo B adoptado, el caudal y la humedad observados y la lluvia que el modelo ICON-EU había previsto 1 o 3 días antes (Open-Meteo, previous-runs), y se mira si el río cruza cada nivel en las 48 h siguientes. Solo cuentan las emisiones en que el río parte por debajo del nivel; las demás se aciertan por inercia. Cada celda: aciertos / falsas alarmas · CSI.",
+   "tablas": [
+    {
+     "cab": [
+      "Nivel (cruces reales)",
+      "Con la lluvia observada",
+      "Previsión a 1 día",
+      "Previsión a 3 días",
+      "Sin lluvia (solo recesión)"
+     ],
+     "filas": [
+      [
+       "27 m³/s (49)",
+       "37 / 15 · 0,58",
+       "28 / 12 · 0,46",
+       "27 / 14 · 0,43",
+       "3 / 0 · 0,06"
+      ],
+      [
+       "42 m³/s (26)",
+       "21 / 8 · 0,62",
+       "17 / 5 · 0,55",
+       "16 / 3 · 0,55",
+       "1 / 0 · 0,04"
+      ],
+      [
+       "96 m³/s (19)",
+       "11 / 0 · 0,58",
+       "10 / 0 · 0,53",
+       "13 / 0 · 0,68",
+       "1 / 0 · 0,05"
+      ]
+     ],
+     "nota": "CSI = aciertos / (aciertos + fallos + falsas alarmas). Fuente: <code>estudios/backtest_cadena_completa.py</code>."
+    },
+    {
+     "cab": [
+      "Lluvia areal, acumulado de 24 h",
+      "Correlación",
+      "Lluvia prevista / observada",
+      "Días ≥ 10 mm acertados (de 127)",
+      "Falsas alarmas"
+     ],
+     "filas": [
+      [
+       "Mejor estimación del modelo",
+       "0,89",
+       "0,88",
+       "99",
+       "16"
+      ],
+      [
+       "Prevista 1 día antes",
+       "0,85",
+       "0,81",
+       "82",
+       "20"
+      ],
+      [
+       "2 días antes",
+       "0,82",
+       "0,81",
+       "69",
+       "28"
+      ],
+      [
+       "3 días antes",
+       "0,79",
+       "0,83",
+       "70",
+       "23"
+      ],
+      [
+       "4 días antes",
+       "0,63",
+       "0,95",
+       "69",
+       "46"
+      ]
+     ],
+     "nota": "Fuente: <code>estudios/backtest_lluvia_prevista.py</code>. Open-Meteo no guarda previsiones de +6 o +12 h; para esos plazos solo sirve el registro de este panel."
+    }
+   ],
+   "conclusion": "Con la previsión a 1-3 días el sistema detecta entre un 50 y un 65 % de los cruces de los niveles de 42 y 96 m³/s, con muy pocas falsas alarmas; pierde unos 5-12 puntos de CSI respecto a tener la lluvia observada. La previsión de lluvia infravalora ~19 % de media y a 4 días ya no sirve: la ventana útil de aviso es de 48-72 h.",
+   "fuente": "estudios/backtest_cadena_completa.py, estudios/backtest_lluvia_prevista.py"
+  },
+  {
+   "titulo": "4 · M3: ¿mejora el difuso a una regla de corte duro?",
+   "texto": "Entrada: pico previsto / nivel. Salida: probabilidad de que el río cruce el nivel. Se compara con la regla «aviso solo si el pico previsto ≥ nivel», con probabilidades calibradas igual, mediante la puntuación de Brier (menor es mejor) y validación dejando un año fuera. Tres niveles reunidos: 2.900 casos, 94 cruces.",
+   "tablas": [
+    {
+     "cab": [
+      "Previsión usada",
+      "Brier (climatología)",
+      "Brier corte duro",
+      "Brier difuso M3",
+      "Mejora",
+      "IC 90 % de la diferencia"
+     ],
+     "filas": [
+      [
+       "Lluvia observada",
+       "0,0315",
+       "0,0149",
+       "0,0133",
+       "+10,6 %",
+       "[−0,0027; −0,0005]"
+      ],
+      [
+       "Prevista 1 día antes",
+       "0,0315",
+       "0,0180",
+       "0,0162",
+       "+9,8 %",
+       "[−0,0029; −0,0006]"
+      ],
+      [
+       "Prevista 2 días antes",
+       "0,0315",
+       "0,0203",
+       "0,0184",
+       "+9,5 %",
+       "[−0,0031; −0,0008]"
+      ],
+      [
+       "Prevista 3 días antes",
+       "0,0315",
+       "0,0183",
+       "0,0176",
+       "+3,9 %",
+       "[−0,0018; +0,0003]"
+      ]
+     ],
+     "nota": "Fuente: <code>estudios/m3_alerta_difusa.py</code>."
+    },
+    {
+     "cab": [
+      "Pico previsto / nivel",
+      "Casos",
+      "El río cruzó realmente",
+      "Grado medio que da el módulo"
+     ],
+     "filas": [
+      [
+       "menos de 0,6",
+       "2.555",
+       "0,4 %",
+       "0,5 %"
+      ],
+      [
+       "0,6 a 0,8",
+       "164",
+       "7,3 %",
+       "6,6 %"
+      ],
+      [
+       "0,8 a 1,0",
+       "109",
+       "16,5 %",
+       "20,1 %"
+      ],
+      [
+       "1,0 a 1,25",
+       "34",
+       "64,7 %",
+       "64,6 %"
+      ],
+      [
+       "más de 1,25",
+       "38",
+       "86,8 %",
+       "85,5 %"
+      ]
+     ],
+     "nota": "Calibración: el grado que da el sistema coincide con la frecuencia real en cada tramo."
+    }
+   ],
+   "conclusion": "La mejora sobre el corte duro es de un 10 % con la previsión a 1-2 días, con intervalos por debajo de cero; a 3 días baja al 4 % y ya no es significativa. Sobre todo el difuso da una probabilidad graduada y calibrada, útil para decidir y comunicar. No mejora la discriminación: añadir tendencia, humedad o lluvia prevista deja el AUC igual. Con solo 94 cruces reales hay que leerlo con cautela.",
+   "fuente": "estudios/m3_alerta_difusa.py (backtest con el modelo B), estudios/informacion_para_alerta.py"
+  },
+  {
+   "titulo": "5 · ¿Queda información sin explotar en el M1?",
+   "texto": "El error del pico simulado por A2 tiene una desviación de ±30 % (ln = 0,30). Se probó cuánto de ese error se explica con las variables conocidas al empezar cada episodio.",
+   "tablas": [
+    {
+     "cab": [
+      "Variables usadas (regresión regularizada)",
+      "R² fuera de muestra del error del pico"
+     ],
+     "filas": [
+      [
+       "Todas (lluvia del episodio, humedad a 10-90 días, caudal, tendencia, estación)",
+       "0,04 – 0,09"
+      ],
+      [
+       "Solo humedad y caudal",
+       "0,06"
+      ],
+      [
+       "Solo estación",
+       "0,06"
+      ],
+      [
+       "Solo la lluvia del episodio (total, duración, intensidad, reparto)",
+       "0,01"
+      ]
+     ]
+    }
+   ],
+   "conclusion": "Un M1 con más o mejores reglas no mejoraría de forma apreciable la exactitud: lo que queda sin explicar es lo que tres pluviómetros no ven. Lo único consistente es una sobrestimación de ~12 % con la cuenca muy seca. Por eso el difuso se aprovecha donde sí hay ganancia: la compuerta de humedad y el módulo de seguimiento M3.",
+   "fuente": "estudios/diagnostico_residuos_a2.py"
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+  "area_km2": 366.99,
+  "recesion_a": 0.00024409214569745479,
+  "recesion_b": 1.8938151091215407,
+  "k_rapido_h": 6.091,
+  "tau_humedad_h": 72.0,
+  "escala_c": 0.3209,
+  "f_infiltracion": 0.9998,
+  "humedad_tau_d": 20.0,
+  "humedad_a_humeda": 25.9,
+  "humedad_a_seca": 60.4,
+  "humedad_ancho": 35.69,
+  "humedad_g0": 0.1255,
+  "retardos_zonas_h": [
+    6,
+    3,
+    1
+  ],
+  "exponente_c": 1.3572,
+  "caudal_base_compuerta": false,
+  "curva_c": {
+    "suelo": 0.003,
+    "techo": 0.3209,
+    "forma": 1.3572
+  },
+  "kappa_infiltracion": 0.3718,
+  "factor_lluvia": 1.0,
+  "calibracion_horaria": {
+    "fecha": "2026-12-01",
+    "datos": "2016-09-01 a 2026-11-27",
+    "corte_validacion": "2023-01-01",
+    "episodios_entrenamiento": 280,
+    "episodios_validacion": 168,
+    "objetivo": "0,35·(1-NSE) + 0,20·(1-NSE ln) + 0,25·media|ln(pico sim/pico obs)| + 0,20·media(|Δt pico|/12 h)",
+    "validacion": {
+      "Persistencia (caudal inicial)": {
+        "n": 168,
+        "NSE": 0.4117148592857627,
+        "NSE_log": 0.6636604740991184,
+        "RMSE": 20.14859426929384,
+        "MAE": 8.368855318843698,
+        "sesgo": -7.40404519044545,
+        "razon_pico_med": 0.8203150750149542,
+        "razon_pico_p25": 0.5270646979536822,
+        "razon_pico_p75": 0.903942174971541,
+        "dt_pico_med": -21.5,
+        "dt_pico_abs_med": 21.5,
+        "pico_en_3h": 0.06547619047619048
+      },
+      "Parámetros actuales (diarios)": {
+        "n": 168,
+        "NSE": 0.621274791227736,
+        "NSE_log": 0.8560379160855761,
+        "RMSE": 16.166385065971106,
+        "MAE": 7.104425933570522,
+        "sesgo": -5.44192541242435,
+        "razon_pico_med": 1.0047299745841307,
+        "razon_pico_p25": 0.8837207868084055,
+        "razon_pico_p75": 1.1696736992160395,
+        "dt_pico_med": 1.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.5595238095238095
+      },
+      "Calibrado con datos horarios": {
+        "n": 168,
+        "NSE": 0.8726866004058242,
+        "NSE_log": 0.9302675116025667,
+        "RMSE": 9.373199694916037,
+        "MAE": 4.480268936834988,
+        "sesgo": -0.3938971650968395,
+        "razon_pico_med": 1.0262640844270863,
+        "razon_pico_p25": 0.8989375541492834,
+        "razon_pico_p75": 1.1483102555558262,
+        "dt_pico_med": 2.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.5357142857142857
+      }
+    }
+  }
+}

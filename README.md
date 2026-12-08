@@ -1,0 +1,158 @@
+# Control difuso del Río Lor
+
+**¿Cuánto va a subir el río en los próximos días?** Predicción de caudales y seguimiento de crecidas del río Lor en Parada (Lugo) con lógica difusa y un modelo hidrológico, validado con diez años de datos horarios.
+
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-2ea44f)
+
+![Simulador: según aumenta la lluvia suben el caudal previsto y la probabilidad de cruzar cada nivel](docs/demo.gif)
+
+> [!WARNING]
+> Prototipo académico e independiente. **No es un sistema oficial de avisos** y no tiene relación ni respaldo de la Confederación Hidrográfica del Miño-Sil. Para decisiones reales, consulta los canales oficiales y Protección Civil.
+
+<details>
+<summary><b>English summary</b></summary>
+
+Streamflow forecasting and flood monitoring for the Lor river (NW Spain). An 81-rule Mamdani fuzzy system estimates the runoff coefficient, a fuzzy moisture gate accounts for how recharged the catchment is, a three-zone hydrological model routes the water, and a second fuzzy module turns the forecast peak into a probability of crossing reference levels. Calibrated by differential evolution on 448 rainfall episodes (2016–2026). Out of sample (2023–2026): Nash–Sutcliffe efficiency 0.88, against 0.41 for persistence. The ablation study is reported as it came out: once the moisture gate is in, the 81 rules do not beat a constant coefficient; fuzzy logic pays off in the gate and in the probability module. Interface, code and documentation are in Spanish.
+
+</details>
+
+## En cifras
+
+| Cifra | Qué es |
+|:-:|---|
+| **0,88** | Eficiencia de Nash-Sutcliffe fuera de muestra (2023-2026, 168 episodios de lluvia). Suponer que el río se queda como está da 0,41 |
+| **9,2 m³/s** | Error cuadrático medio en esa misma prueba, frente a 20,2 |
+| **1.023** | Días simulados con la lluvia que el modelo meteorológico había previsto de verdad, no con la que luego cayó |
+| **81** | Reglas difusas que se pueden inspeccionar una a una en la propia aplicación |
+
+## Pruébalo
+
+```bash
+git clone https://github.com/marcoogarc/control-difuso-rio-lor.git
+cd control-difuso-rio-lor
+python -m venv .venv               # en Linux y macOS puede llamarse python3
+source .venv/bin/activate          # en Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+
+Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. Una vez instalado funciona sin conexión ni claves, con los datos archivados del repositorio. Probado con Python 3.12. Opciones: `--puerto 9000` y `--no-abrir`.
+
+## La aplicación
+
+<table>
+<tr>
+<td width="50%" valign="top"><b>Ahora</b>: estado del río, previsión y seguimiento<br><img src="docs/app_ahora.png" alt="Pestaña Ahora con el caudal observado y el previsto"></td>
+<td width="50%" valign="top"><b>Simulador</b>: inventa una tormenta y mira qué pasa<br><img src="docs/app_simulador.png" alt="Simulador de tormentas con la lluvia y el caudal resultante"></td>
+</tr>
+<tr>
+<td valign="top"><b>El difuso por dentro</b>: pertenencias, reglas activadas y centroide<br><img src="docs/app_difuso.png" alt="Inspector del sistema difuso en una hora concreta"></td>
+<td valign="top"><b>Validación</b>: todos los resultados, también los que no favorecen<br><img src="docs/app_validacion.png" alt="Tablas de ablación y validación"></td>
+</tr>
+</table>
+
+## Cómo funciona
+
+<p align="center"><img src="docs/arquitectura.png" width="680" alt="Esquema del sistema: datos, módulos difusos, cálculo hidrológico y calibración"></p>
+
+### Dónde está la lógica difusa
+
+**1. M1: ¿qué parte de la lluvia llega rápido al río?** Un sistema Mamdani (scikit-fuzzy) con cuatro entradas de tres conjuntos cada una, 81 reglas y salida por centroide.
+
+| Entrada | Conjuntos |
+|---|---|
+| Intensidad de lluvia (mm/h) | débil · moderada · fuerte |
+| Lluvia previa, con memoria de 72 h (mm) | seca · húmeda · saturada |
+| Caudal antes del episodio (m³/s) | bajo · medio · alto |
+| Cambio del caudal en 24 h (%) | bajando · estable · subiendo |
+
+*SI el caudal es **medio** Y la cuenca está **saturada** Y la lluvia es **fuerte** Y el río está **estable**, ENTONCES la escorrentía es **alta**.*
+
+**2. Compuerta de humedad: ¿está la cuenca recargada?** Tras un verano seco, el suelo se queda casi toda el agua. La compuerta es un grado de pertenencia a «cuenca recargada» según la lluvia acumulada $W$ (memoria de 10 días), y exige más agua si el río va bajo:
+
+```math
+G = g_0 + (1-g_0)\cdot\mathrm{clip}\left(\frac{W-a}{\Delta},\;0,\;1\right) \qquad a = a_h + (a_s-a_h)\cdot\mu_{bajo}(Q_0)
+```
+
+**3. M3: ¿va a cruzar el río un nivel de referencia?** El pico previsto tiene un error de ±30 %, así que «pico ≥ nivel» no es una frontera nítida. La razón $r$ = pico previsto / nivel pertenece en cierto grado a *lejos*, *cerca* o *superado*, y de ahí sale una probabilidad calibrada con previsiones pasadas (valores para las primeras 48 h):
+
+```math
+P(\text{cruzar}) = \frac{\sum_i \mu_i(r)\,c_i}{\sum_i \mu_i(r)} \qquad (c_{lejos};\,c_{cerca};\,c_{superado}) = (0{,}004;\;0{,}163;\;0{,}866)
+```
+
+Los niveles de 27, 42 y 96 m³/s son los percentiles 90, 95 y 99 del caudal horario de 2016-2026. **No son oficiales**: los umbrales de la CHMS (200, 280 y 480 m³/s) no se alcanzaron en esos diez años (máximo: 176 m³/s).
+
+### La hidrología y el ajuste
+
+- La cuenca (367 km²) se divide en tres zonas con un pluviómetro cada una; su agua tarda 6, 3 y 1 horas en llegar a Parada.
+- Camino rápido: dos embalses lineales en serie. Camino lento: lo que se infiltra alimenta un embalse no lineal cuya ley de vaciado, $-dQ/dt = aQ^b$, se ajustó a 237 recesiones observadas.
+- Ocho parámetros con significado físico se ajustan por evolución diferencial sobre 448 episodios de lluvia. No es aprendizaje automático: la estructura es fija y solo se optimizan esos números.
+
+## Resultados
+
+Ajuste con 2016-2022 y prueba con 2023-2026 (168 episodios):
+
+| Modelo | NSE | RMSE (m³/s) | Pico en crecidas ≥ 60 m³/s (% del real) | Crecidas ≥ 95 m³/s detectadas |
+|---|:-:|:-:|:-:|:-:|
+| Persistencia (el río se queda como está) | 0,41 | 20,2 | 24 % | 3 de 14 |
+| Calibración con datos diarios | 0,62 | 16,2 | 60 % | 4 de 14 |
+| Coeficiente constante, sin compuerta | 0,84 | 10,6 | 63 % | 5 de 14 |
+| Coeficiente constante + compuerta | 0,89 | 8,8 | 85 % | 9 de 14 |
+| **Difuso de 81 reglas + compuerta (el de la aplicación)** | **0,88** | **9,2** | **81 %** | **8 de 14** |
+
+**El resultado incómodo:** con la compuerta puesta, las 81 reglas no mejoran a un coeficiente constante; quedan un poco por detrás (+0,39 m³/s de RMSE, intervalo del 90 %: 0,09 a 0,66). Se conservan porque son interpretables y el coste es pequeño. Donde la lógica difusa sí aporta es en la compuerta de humedad y en el módulo M3.
+
+Después de ese ajuste, el modelo de la aplicación se reajustó con los diez años. Una validación cruzada por años alternos de la misma estructura da también un NSE de 0,88.
+
+**Con lluvia prevista un día antes** (1.023 emisiones, 2024-2026), contando solo los días en que el río partía por debajo del nivel:
+
+| Nivel | Cruces reales | Anticipados | Falsas alarmas |
+|---|:-:|:-:|:-:|
+| 27 m³/s | 49 | 28 | 12 |
+| 42 m³/s | 26 | 17 | 5 |
+| 96 m³/s | 19 | 10 | 0 |
+
+Son cifras del modelo de la aplicación; con parámetros ajustados solo hasta 2022 se anticipan 30, 19 y 9. Como probabilidad, el M3 reduce la puntuación de Brier un 10 % frente a un corte duro a 1-2 días; a 3 días la mejora es del 4 % y deja de ser significativa.
+
+## Límites
+
+- El error del pico ronda el ±30 %: las crecidas grandes se quedan cortas y con la cuenca muy seca se pasa.
+- Tres pluviómetros para 367 km², y la previsión de lluvia se queda de media un 19 % corta.
+- La ventana útil de predicción es de 48 a 72 horas.
+- No se ha detectado efecto de los incendios (factor ×1,05, intervalo del 90 %: 0,88 a 1,27) ni indicios claros de nieve.
+- La versión publicada trabaja con datos archivados: la lectura automática del portal SAIH no se incluye.
+
+## Reproducir
+
+```bash
+python -m unittest discover -s tests -v                        # pruebas (unos 15 s)
+python calibracion_horaria.py --retardos 6,3,1 --exponente-1   # reajusta el modelo (unos minutos); no toca parametros.json
+python estudios/backtest_cadena_completa.py parametros.json    # backtest con lluvia prevista
+python estudios/m3_alerta_difusa.py                            # M3 frente al corte duro
+```
+
+La [lista de estudios](estudios/README.md) dice qué pregunta responde cada script.
+
+## Estructura
+
+| Dónde | Qué hay |
+|---|---|
+| `selectores.py` | El modelo: difuso M1, compuerta y embalses. Ejecutado, abre un menú en el terminal |
+| `alerta.py` | Módulo difuso M3 |
+| `calibracion_horaria.py` | Calibración y validación |
+| `calibracion.py` | La calibración anterior, con datos diarios |
+| `app.py`, `web/` | Aplicación local, con el servidor de la biblioteca estándar |
+| `panel.py`, `informe.py`, `fuentes.py` | Registro de predicciones, informes y fuentes de datos |
+| `estudios/` | Un script por pregunta |
+| `datos/` | Datos y [sus condiciones](datos/FUENTES.md) |
+| `resultados/` | Parámetros de cada variante comparada |
+| `tests/` | Pruebas rápidas del modelo, la lógica difusa y la aplicación |
+
+## Licencia y datos
+
+El código tiene licencia [MIT](LICENSE). Los datos conservan sus propias condiciones, descritas en [datos/FUENTES.md](datos/FUENTES.md). Origen de los datos hidrológicos: Confederación Hidrográfica del Miño-Sil. [Weather data by Open-Meteo.com](https://open-meteo.com/). Superficies quemadas: Copernicus EFFIS.
+
+## Autor
+
+**Marco García Fuster.** Proyecto de Razonamiento con Incertidumbre, Grado en Inteligencia Artificial (Universidade de Vigo), curso 2026/27.

@@ -1,0 +1,81 @@
+{
+  "area_km2": 366.99,
+  "recesion_a": 0.00024409214569745479,
+  "recesion_b": 1.8938151091215407,
+  "k_rapido_h": 4.061,
+  "tau_humedad_h": 72.0,
+  "escala_c": 0.3274,
+  "f_infiltracion": 0.9998,
+  "humedad_tau_d": 10.0,
+  "humedad_a_humeda": 30.56,
+  "humedad_a_seca": 51.69,
+  "humedad_ancho": 59.2,
+  "humedad_g0": 0.0483,
+  "retardos_zonas_h": [
+    6,
+    3,
+    1
+  ],
+  "alerta_m3": {
+    "niveles": [
+      {
+        "nombre": "Seguimiento I",
+        "caudal": 27.0,
+        "percentil": 90
+      },
+      {
+        "nombre": "Seguimiento II",
+        "caudal": 42.0,
+        "percentil": 95
+      },
+      {
+        "nombre": "Seguimiento III",
+        "caudal": 96.0,
+        "percentil": 99
+      }
+    ],
+    "ventana_corta_h": 48,
+    "conjuntos": {
+      "lejos": [
+        -1,
+        -0.5,
+        0.6,
+        0.85
+      ],
+      "cerca": [
+        0.6,
+        0.9,
+        0.95,
+        1.15
+      ],
+      "superado": [
+        0.95,
+        1.2,
+        99,
+        100
+      ]
+    },
+    "consecuentes_corto": {
+      "lejos": 0.005,
+      "cerca": 0.195,
+      "superado": 0.855
+    },
+    "consecuentes_largo": {
+      "lejos": 0.005,
+      "cerca": 0.24,
+      "superado": 0.77
+    },
+    "umbral_posible": 0.1,
+    "umbral_probable": 0.5
+  },
+  "exponente_c": 1.0,
+  "caudal_base_compuerta": false,
+  "calibracion_horaria": {
+    "fecha": "2026-12-01",
+    "datos": "2016-09-01 a 2026-11-27",
+    "episodios": 448,
+    "ajuste": "final con todos los episodios",
+    "nse_dentro_de_muestra": 0.879,
+    "validacion_fuera_de_muestra": "ver resultados/horarios/CV2 (validación cruzada por años, misma estructura)"
+  }
+}

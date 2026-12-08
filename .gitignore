@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+# se regeneran solos
+resultados/informes/
+resultados/panel.html
+resultados/ultima_emision.csv
+resultados/prueba_estres/
+resultados/horarios/**/cache_cm*.npz
+resultados/horarios/**/*.png

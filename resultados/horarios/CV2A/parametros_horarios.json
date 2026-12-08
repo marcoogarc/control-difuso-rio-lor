@@ -1,0 +1,73 @@
+{
+  "area_km2": 366.99,
+  "recesion_a": 0.00024409214569745479,
+  "recesion_b": 1.8938151091215407,
+  "k_rapido_h": 4.311,
+  "tau_humedad_h": 72.0,
+  "escala_c": 0.1957,
+  "f_infiltracion": 0.9718,
+  "humedad_tau_d": 10.0,
+  "humedad_a_humeda": 37.8,
+  "humedad_a_seca": 48.47,
+  "humedad_ancho": 95.96,
+  "humedad_g0": 0.0243,
+  "retardos_zonas_h": [
+    5,
+    3,
+    0
+  ],
+  "exponente_c": 1.0001,
+  "caudal_base_compuerta": false,
+  "c_constante": true,
+  "calibracion_horaria": {
+    "fecha": "2026-12-01",
+    "datos": "2016-09-01 a 2026-11-27",
+    "validacion": "cruzada por años hidrológicos, 2 grupos",
+    "episodios": 448,
+    "objetivo": "0,35·(1-NSE) + 0,20·(1-NSE ln) + 0,25·media|ln(pico sim/pico obs)| + 0,20·media(|Δt pico|/12 h)",
+    "metricas_fuera_de_muestra": {
+      "persistencia": {
+        "n": 448,
+        "NSE": 0.44804829677554725,
+        "NSE_log": 0.666374994705021,
+        "RMSE": 17.6611105817871,
+        "MAE": 7.082232650582454,
+        "sesgo": -6.032148788163199,
+        "razon_pico_med": 0.815715207373272,
+        "razon_pico_p25": 0.5529918540304295,
+        "razon_pico_p75": 0.9208695652173913,
+        "dt_pico_med": -21.0,
+        "dt_pico_abs_med": 21.0,
+        "pico_en_3h": 0.09821428571428571
+      },
+      "actual": {
+        "n": 448,
+        "NSE": 0.6548639635679743,
+        "NSE_log": 0.8636124871163279,
+        "RMSE": 13.96569729561674,
+        "MAE": 5.744084784048964,
+        "sesgo": -4.349949503783803,
+        "razon_pico_med": 1.0091682044310777,
+        "razon_pico_p25": 0.8844626395591144,
+        "razon_pico_p75": 1.142273044153138,
+        "dt_pico_med": 1.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.5089285714285714
+      },
+      "calibrado (fuera de grupo)": {
+        "n": 448,
+        "NSE": 0.875378301211321,
+        "NSE_log": 0.9305314332009803,
+        "RMSE": 8.391977376848894,
+        "MAE": 3.8209723630729573,
+        "sesgo": -0.2680946428072098,
+        "razon_pico_med": 1.0863993700566044,
+        "razon_pico_p25": 0.9384181030668997,
+        "razon_pico_p75": 1.2124806431402817,
+        "dt_pico_med": 0.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.5044642857142857
+      }
+    }
+  }
+}
