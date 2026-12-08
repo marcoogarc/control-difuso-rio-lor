@@ -46,7 +46,7 @@ def rasterizar(rutas, ancho=None, carpeta=None):
             pg = nav.new_page(viewport={"width": int(w), "height": int(h)}, device_scale_factor=destino / w)
             pg.set_content(f'<html><body style="margin:0">{svg}</body></html>')
             pg.evaluate("document.fonts.ready")
-            pg.wait_for_timeout(150)
+            pg.wait_for_timeout(1200 if "<image " in svg else 150)      # las capturas incrustadas tardan en pintarse
             r = pg.evaluate(REVISION)
             salida = os.path.join(carpeta or os.path.dirname(ruta), os.path.splitext(os.path.basename(ruta))[0] + ".png")
             pg.screenshot(path=salida, clip={"x": 0, "y": 0, "width": w, "height": h})

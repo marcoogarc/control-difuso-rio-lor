@@ -199,7 +199,7 @@ def construir(modelo, estado, prevision, resultado, previas, obs_q):
     resultado = dict(resultado, obs=obs, ahora=t_obs, anteriores=[(e, p.q) for e, p in previas if len(p)])
     fig, nota = informe.fig_hidrograma(resultado, UMBRALES)
     n = 1
-    partes = [f'<section><div class="tarjetas">{tarjetas}</div>{informe._grafica(fig, n)}'
+    partes = [f'<section><div class="tarjetas seis">{tarjetas}</div>{informe._grafica(fig, n)}'
               + (f'<p class="nota">{nota}</p>' if nota else "")
               + f'<p class="nota">Línea gris: caudal observado en Parada (SAIH). Naranja punteado: previsiones emitidas antes. Todas las horas son locales. '
                 f'La lluvia observada y la prevista son la media de los tres pluviómetros.</p></section>']

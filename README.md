@@ -41,16 +41,14 @@ Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. Una vez inst
 
 ## La aplicación
 
-<table>
-<tr>
-<td width="50%" valign="top"><b>Ahora</b>: estado del río, previsión y seguimiento<br><img src="docs/app_ahora.png" alt="Pestaña Ahora con el caudal observado y el previsto"></td>
-<td width="50%" valign="top"><b>Simulador</b>: inventa una tormenta y mira qué pasa<br><img src="docs/app_simulador.png" alt="Simulador de tormentas con la lluvia y el caudal resultante"></td>
-</tr>
-<tr>
-<td valign="top"><b>El difuso por dentro</b>: pertenencias, reglas activadas y centroide<br><img src="docs/app_difuso.png" alt="Inspector del sistema difuso en una hora concreta"></td>
-<td valign="top"><b>Validación</b>: todos los resultados, también los que no favorecen<br><img src="docs/app_validacion.png" alt="Tablas de ablación y validación"></td>
-</tr>
-</table>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/figuras/pantallas-movil-oscuro.png">
+  <source media="(max-width: 600px)" srcset="docs/figuras/pantallas-movil-claro.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figuras/pantallas-oscuro.png">
+  <img src="docs/figuras/pantallas-claro.png" width="840" alt="Cuatro pestañas de la aplicación: Ahora, con el caudal observado y el previsto; Simulador de tormentas; El difuso por dentro, con pertenencias, reglas activadas y centroide; y Validación, con las tablas de resultados">
+</picture>
+
+A tamaño completo: [Ahora](docs/app_ahora.png) · [Simulador](docs/app_simulador.png) · [El difuso por dentro](docs/app_difuso.png) · [Validación](docs/app_validacion.png)
 
 ## Cómo funciona
 

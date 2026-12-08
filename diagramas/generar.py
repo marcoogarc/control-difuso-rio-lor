@@ -33,6 +33,10 @@ def figuras(c):
         for sufijo, movil in (("", False), ("movil-", True)):
             yield f"compuerta-{sufijo}{tema}", graficas.compuerta(c, tema, movil), "Grado de cuenca recargada según la humedad y el caudal"
             yield f"m3-{sufijo}{tema}", graficas.m3(c, tema, movil), "Conjuntos de M3 y probabilidad de cruzar un nivel"
+    if graficas.capturas():
+        for tema in ("claro", "oscuro"):
+            for sufijo, movil in (("", False), ("movil-", True)):
+                yield f"pantallas-{sufijo}{tema}", graficas.pantallas(c, tema, movil), "Cuatro pestañas de la aplicación"
     yield "arquitectura-documento", esquema.arquitectura(c, "claro", titulo=False), esquema_alt
     yield "formas-documento", graficas.formas(c), "Función de pertenencia triangular y trapezoidal"
     yield "conjuntos-documento", graficas.conjuntos(c), conjuntos_alt

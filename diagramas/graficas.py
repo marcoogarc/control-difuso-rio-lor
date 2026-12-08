@@ -246,6 +246,36 @@ def m3(c, tema="claro", movil=False):
     return L
 
 
+# ------------------------------------------------------------------ capturas de la aplicación (README)
+PANTALLAS = (("app_ahora", "Ahora", "estado del río, previsión y seguimiento", 0),        # el último número: fila del original donde se recorta
+             ("app_simulador", "Simulador", "inventa una tormenta y mira qué pasa", 0),
+             ("app_difuso", "El difuso por dentro", "pertenencias, reglas activadas y centroide", 262),
+             ("app_validacion", "Validación", "todos los resultados, también los que no favorecen", 0))
+
+
+def capturas():
+    """Rutas de las capturas de docs/, o None si falta alguna."""
+    rutas = [os.path.join(RAIZ, "docs", p[0] + ".png") for p in PANTALLAS]
+    return rutas if all(os.path.exists(r) for r in rutas) else None
+
+
+def pantallas(c, tema="claro", movil=False):
+    """Las cuatro capturas en una sola imagen: rejilla de 2 × 2, o en columna para el móvil."""
+    ancho_l = 600 if movil else 1000
+    w = ancho_l - 2 if movil else 486
+    h = round(w * 1800 / 2480)
+    cabecera = 64 if movil else 56
+    paso = cabecera + h + 30
+    L = Lienzo(ancho_l, paso * (4 if movil else 2) - 28, tema)
+    for k, (ruta, (_, titulo, nota, desde)) in enumerate(zip(capturas(), PANTALLAS)):
+        x = 1 if movil else 1 + (k % 2) * (ancho_l - 2 - w)
+        y = k * paso if movil else (k // 2) * paso
+        L.texto(x + 2, y + (24 if movil else 21), titulo, tam=22 if movil else 19, peso=700)
+        L.texto(x + 2, y + (50 if movil else 43), nota, tam=18 if movil else 15, color=L.t["tinta2"])
+        L.imagen(x, y + cabecera, w, h, ruta, desde=desde)
+    return L
+
+
 # ------------------------------------------------------------------ Figura 3.1
 def mapa(c, tema="claro"):
     ruta = os.path.join(RAIZ, "datos", "cuenca_incendios.json")

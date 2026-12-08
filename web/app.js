@@ -61,7 +61,7 @@ function marcasDias(fechas) {
 /* hidrograma en dos paneles con el mismo eje de tiempo: lluvia arriba y caudal debajo (nunca dos ejes en la misma gráfica) */
 function hidro(id, c) {
   const trazas = [], ancho = c.fechas ? 3600000 * 0.72 : 0.72;
-  if (c.lluvia) trazas.push({ x: c.lluvia.x, y: c.lluvia.y, type: "bar", name: c.lluvia.nombre, xaxis: "x2", yaxis: "y2", marker: { color: tok("--sec1") }, width: ancho, hovertemplate: "%{y:.1f} mm/h" });
+  if (c.lluvia) trazas.push({ x: c.lluvia.x, y: c.lluvia.y, type: "bar", name: c.lluvia.nombre, xaxis: "x2", yaxis: "y2", marker: { color: tok("--lluvia") }, width: ancho, hovertemplate: "%{y:.1f} mm/h" });
   c.series.forEach((s) => trazas.push({ x: s.x, y: s.y, type: "scatter", mode: "lines", name: s.nombre, legendgroup: s.grupo || s.nombre, showlegend: s.leyenda !== false,
     line: { color: s.color, width: s.ancho || 2, dash: s.dash || "solid" }, opacity: s.op || 1, fill: s.fill ? "tozeroy" : "none", fillcolor: s.fill ? s.color + "1A" : undefined, hovertemplate: s.hover || "%{y:.2f} m³/s" }));
   const lluviaMax = c.lluvia ? Math.max(1, ...c.lluvia.y) : 1;

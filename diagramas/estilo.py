@@ -13,6 +13,7 @@ La paleta está validada para daltonismo en claro y en oscuro.
 import base64
 import io
 import os
+import struct
 from xml.sax.saxutils import escape
 
 from fontTools import subset
@@ -170,6 +171,18 @@ class Lienzo:
         if punta:
             px, py = -uy, ux
             self.poligono([fin, (fin[0] - ux * 10 + px * 5, fin[1] - uy * 10 + py * 5), (fin[0] - ux * 10 - px * 5, fin[1] - uy * 10 - py * 5)], fill=color)
+
+    def imagen(self, x, y, w, h, ruta, desde=0, r=10):
+        """PNG incrustado a todo el ancho de la caja, con esquinas redondeadas; `desde` es la fila del original donde empieza el recorte."""
+        with open(ruta, "rb") as f:
+            datos = f.read()
+        ancho, alto = struct.unpack(">II", datos[16:24])
+        recorte = f"i{len(self.partes)}"
+        self.partes.append(f'<clipPath id="{recorte}"><rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r}"/></clipPath>')
+        self.partes.append(f'<g clip-path="url(#{recorte})"><svg x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" '
+                           f'viewBox="0 {desde} {ancho} {h * ancho / w:.0f}" preserveAspectRatio="xMidYMin slice">'
+                           f'<image width="{ancho}" height="{alto}" href="data:image/png;base64,{base64.b64encode(datos).decode()}"/></svg></g>')
+        self.rect(x, y, w, h, stroke=self.t["borde"], sw=1.25, r=r)
 
     def insignia(self, cx, cy, n, r=11, tam=14):
         """Número que remite al paso de calibración."""
