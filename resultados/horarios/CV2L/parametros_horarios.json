@@ -1,0 +1,161 @@
+{
+  "area_km2": 366.99,
+  "recesion_a": 0.00024409214569745479,
+  "recesion_b": 1.8938151091215407,
+  "k_rapido_h": 4.274,
+  "tau_humedad_h": 72.0,
+  "escala_c": 0.225,
+  "f_infiltracion": 0.9977,
+  "humedad_tau_d": 10.0,
+  "humedad_a_humeda": 25.55,
+  "humedad_a_seca": 49.6,
+  "humedad_ancho": 62.14,
+  "humedad_g0": 0.0357,
+  "retardos_zonas_h": [
+    6,
+    3,
+    1
+  ],
+  "realimentacion": true,
+  "alerta_m3": {
+    "niveles": [
+      {
+        "nombre": "Seguimiento I",
+        "caudal": 27.0,
+        "percentil": 90
+      },
+      {
+        "nombre": "Seguimiento II",
+        "caudal": 42.0,
+        "percentil": 95
+      },
+      {
+        "nombre": "Seguimiento III",
+        "caudal": 96.0,
+        "percentil": 99
+      }
+    ],
+    "ventana_corta_h": 48,
+    "conjuntos": {
+      "lejos": [
+        -1,
+        -0.5,
+        0.6,
+        0.85
+      ],
+      "cerca": [
+        0.6,
+        0.9,
+        0.95,
+        1.15
+      ],
+      "superado": [
+        0.95,
+        1.2,
+        99,
+        100
+      ]
+    },
+    "consecuentes_corto": {
+      "lejos": 0.004,
+      "cerca": 0.163,
+      "superado": 0.866
+    },
+    "consecuentes_largo": {
+      "lejos": 0.005,
+      "cerca": 0.158,
+      "superado": 0.807
+    },
+    "umbral_posible": 0.1,
+    "umbral_probable": 0.5
+  },
+  "exponente_c": 1.0001,
+  "caudal_base_compuerta": false,
+  "calibracion_horaria": {
+    "fecha": "2026-12-09",
+    "datos": "2016-09-01 a 2026-11-27",
+    "validacion": "cruzada por años hidrológicos, 2 grupos",
+    "episodios": 448,
+    "objetivo": "0,35·(1-NSE) + 0,20·(1-NSE ln) + 0,25·media|ln(pico sim/pico obs)| + 0,20·media(|Δt pico|/12 h)",
+    "metricas_fuera_de_muestra": {
+      "persistencia": {
+        "n": 448,
+        "NSE": 0.44804829677554725,
+        "NSE_log": 0.666374994705021,
+        "RMSE": 17.6611105817871,
+        "MAE": 7.082232650582454,
+        "sesgo": -6.032148788163199,
+        "razon_pico_med": 0.815715207373272,
+        "razon_pico_p25": 0.5529918540304295,
+        "razon_pico_p75": 0.9208695652173913,
+        "dt_pico_med": -21.0,
+        "dt_pico_abs_med": 21.0,
+        "pico_en_3h": 0.09821428571428571
+      },
+      "actual": {
+        "n": 448,
+        "NSE": 0.8833437298380541,
+        "NSE_log": 0.9268383372368356,
+        "RMSE": 8.119354698419032,
+        "MAE": 3.958352019882196,
+        "sesgo": 0.4970599977298274,
+        "razon_pico_med": 1.1150864340031839,
+        "razon_pico_p25": 0.9929275997151681,
+        "razon_pico_p75": 1.2844747016486324,
+        "dt_pico_med": 1.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.5401785714285714
+      },
+      "calibrado (fuera de grupo)": {
+        "n": 448,
+        "NSE": 0.8838896756768724,
+        "NSE_log": 0.9330483389276258,
+        "RMSE": 8.100333319131071,
+        "MAE": 3.7615220892825203,
+        "sesgo": -0.1787250603963732,
+        "razon_pico_med": 1.0792279194964411,
+        "razon_pico_p25": 0.9541739334091064,
+        "razon_pico_p75": 1.2030186143738972,
+        "dt_pico_med": 1.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.5245535714285714
+      }
+    },
+    "parametros_por_grupo": {
+      "0": {
+        "escala_c": 0.2219770371086658,
+        "exponente": 1.0000846181844285,
+        "f": 0.9999822184000141,
+        "k_rapido": 4.107318091221786,
+        "lags": [
+          6,
+          3,
+          1
+        ],
+        "tau_w": 10,
+        "a_humeda": 36.50441428713737,
+        "a_seca": 48.338844032095594,
+        "ancho": 62.663186985455425,
+        "g0": 0.03469152898901379,
+        "lazo": true
+      },
+      "1": {
+        "escala_c": 0.24675054027398158,
+        "exponente": 1.0000932762562904,
+        "f": 0.987043526511506,
+        "k_rapido": 4.119458043286551,
+        "lags": [
+          6,
+          3,
+          1
+        ],
+        "tau_w": 15,
+        "a_humeda": 54.200844719120255,
+        "a_seca": 63.36892096183931,
+        "ancho": 81.62625628887055,
+        "g0": 0.038074321011828505,
+        "lazo": true
+      }
+    }
+  }
+}

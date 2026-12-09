@@ -15,7 +15,14 @@ REVISION = """
 () => {
   const svg = document.querySelector('svg');
   const W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height;
-  const textos = [...svg.querySelectorAll('text')].map(t => { const b = t.getBBox(); return {s: t.textContent, x: b.x, y: b.y + b.height * .16, w: b.width, h: b.height * .68}; });
+  const caja = t => {                       // caja del rótulo ya girado, si lleva transform
+    const b = t.getBBox(), y = b.y + b.height * .16, h = b.height * .68, m = t.transform.baseVal.consolidate();
+    if (!m) return {s: t.textContent, x: b.x, y, w: b.width, h};
+    const p = [[b.x, y], [b.x + b.width, y], [b.x, y + h], [b.x + b.width, y + h]].map(([px, py]) => new DOMPoint(px, py).matrixTransform(m.matrix));
+    const xs = p.map(q => q.x), ys = p.map(q => q.y);
+    return {s: t.textContent, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys)};
+  };
+  const textos = [...svg.querySelectorAll('text')].map(caja);
   const fuera = textos.filter(t => t.x < 0 || t.y < 0 || t.x + t.w > W || t.y + t.h > H).map(t => t.s);
   const pisados = [];
   for (let i = 0; i < textos.length; i++) for (let j = i + 1; j < textos.length; j++) {

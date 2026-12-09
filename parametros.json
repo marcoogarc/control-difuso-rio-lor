@@ -2,15 +2,15 @@
   "area_km2": 366.99,
   "recesion_a": 0.00024409214569745479,
   "recesion_b": 1.8938151091215407,
-  "k_rapido_h": 4.061,
+  "k_rapido_h": 4.274,
   "tau_humedad_h": 72.0,
-  "escala_c": 0.3274,
-  "f_infiltracion": 0.9998,
+  "escala_c": 0.225,
+  "f_infiltracion": 0.9977,
   "humedad_tau_d": 10.0,
-  "humedad_a_humeda": 30.56,
-  "humedad_a_seca": 51.69,
-  "humedad_ancho": 59.2,
-  "humedad_g0": 0.0483,
+  "humedad_a_humeda": 25.55,
+  "humedad_a_seca": 49.6,
+  "humedad_ancho": 62.14,
+  "humedad_g0": 0.0357,
   "calibracion": {
     "fecha": "2026-11-17",
     "datos": "2016-09-01 a 2026-10-01",
@@ -231,28 +231,28 @@
     },
     "consecuentes_corto": {
       "lejos": 0.004,
-      "cerca": 0.163,
-      "superado": 0.866
+      "cerca": 0.199,
+      "superado": 0.852
     },
     "consecuentes_largo": {
-      "lejos": 0.005,
-      "cerca": 0.158,
-      "superado": 0.807
+      "lejos": 0.006,
+      "cerca": 0.188,
+      "superado": 0.806
     },
     "umbral_posible": 0.1,
     "umbral_probable": 0.5
   },
   "calibracion_horaria": {
-    "fecha": "2026-12-01",
+    "fecha": "2026-12-09",
     "datos": "2016-09-01 a 2026-11-27",
     "episodios": 448,
-    "ajuste": "final con todos los episodios",
-    "nse_dentro_de_muestra": 0.879,
-    "validacion_fuera_de_muestra": "ver resultados/horarios/CV2 (validación cruzada por años, misma estructura)",
-    "modelo": "B: difuso M1 + compuerta de humedad, retardos por zonas fijos 6/3/1 h",
-    "adoptada": "2026-12-01",
-    "validacion": "NSE 0,88 y RMSE 9,2 m³/s en 2023-2026 (168 episodios, ajustado con 2016-2022); validación cruzada por años: RMSE 8,4 con 448 episodios. Ver estudios/ y la pestaña Validación de la app",
-    "parametros_anteriores": "resultados/estudio/parametros_diario_antes_de_la_calibracion_horaria.json",
+    "ajuste": "final con todos los episodios (resultados/horarios/CV2L)",
+    "validacion_fuera_de_muestra": "ver resultados/horarios/produccion/resumen.json",
+    "modelo": "difuso M1 + compuerta de humedad + realimentación (M1 recibe cada hora el caudal simulado), retardos por zonas fijos 6/3/1 h",
+    "adoptada": "2026-12-09",
+    "validacion": "2023-2026 (ajuste 2016-2022): NSE 0,89, RMSE 8,8 m3/s; validación cruzada por años hidrológicos (448 episodios): NSE 0,88, RMSE 8,1 m3/s. Detalle en resultados/horarios/produccion/resumen.json",
+    "parametros_anteriores": "resultados/horarios/BFINAL/parametros_horarios.json (sin realimentación)",
     "nota_f": "f_infiltracion queda en su tope (1,0): el modelo absorbe en la escala de C y en f la lluvia que los pluviómetros no captan (factor de lluvia ~1,3 en el estudio F)"
-  }
+  },
+  "realimentacion": true
 }

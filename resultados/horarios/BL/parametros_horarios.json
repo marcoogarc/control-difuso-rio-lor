@@ -1,0 +1,126 @@
+{
+  "area_km2": 366.99,
+  "recesion_a": 0.00024409214569745479,
+  "recesion_b": 1.8938151091215407,
+  "k_rapido_h": 4.879,
+  "tau_humedad_h": 72.0,
+  "escala_c": 0.2436,
+  "f_infiltracion": 0.9588,
+  "humedad_tau_d": 10.0,
+  "humedad_a_humeda": 38.62,
+  "humedad_a_seca": 46.95,
+  "humedad_ancho": 40.3,
+  "humedad_g0": 0.0364,
+  "retardos_zonas_h": [
+    6,
+    3,
+    1
+  ],
+  "realimentacion": true,
+  "alerta_m3": {
+    "niveles": [
+      {
+        "nombre": "Seguimiento I",
+        "caudal": 27.0,
+        "percentil": 90
+      },
+      {
+        "nombre": "Seguimiento II",
+        "caudal": 42.0,
+        "percentil": 95
+      },
+      {
+        "nombre": "Seguimiento III",
+        "caudal": 96.0,
+        "percentil": 99
+      }
+    ],
+    "ventana_corta_h": 48,
+    "conjuntos": {
+      "lejos": [
+        -1,
+        -0.5,
+        0.6,
+        0.85
+      ],
+      "cerca": [
+        0.6,
+        0.9,
+        0.95,
+        1.15
+      ],
+      "superado": [
+        0.95,
+        1.2,
+        99,
+        100
+      ]
+    },
+    "consecuentes_corto": {
+      "lejos": 0.004,
+      "cerca": 0.163,
+      "superado": 0.866
+    },
+    "consecuentes_largo": {
+      "lejos": 0.005,
+      "cerca": 0.158,
+      "superado": 0.807
+    },
+    "umbral_posible": 0.1,
+    "umbral_probable": 0.5
+  },
+  "exponente_c": 1.0001,
+  "caudal_base_compuerta": false,
+  "calibracion_horaria": {
+    "fecha": "2026-12-09",
+    "datos": "2016-09-01 a 2026-11-27",
+    "corte_validacion": "2023-01-01",
+    "episodios_entrenamiento": 280,
+    "episodios_validacion": 168,
+    "objetivo": "0,35·(1-NSE) + 0,20·(1-NSE ln) + 0,25·media|ln(pico sim/pico obs)| + 0,20·media(|Δt pico|/12 h)",
+    "validacion": {
+      "Persistencia (caudal inicial)": {
+        "n": 168,
+        "NSE": 0.4117148592857627,
+        "NSE_log": 0.6636604740991184,
+        "RMSE": 20.14859426929384,
+        "MAE": 8.368855318843698,
+        "sesgo": -7.40404519044545,
+        "razon_pico_med": 0.8203150750149542,
+        "razon_pico_p25": 0.5270646979536822,
+        "razon_pico_p75": 0.903942174971541,
+        "dt_pico_med": -21.5,
+        "dt_pico_abs_med": 21.5,
+        "pico_en_3h": 0.06547619047619048
+      },
+      "Parámetros actuales (diarios)": {
+        "n": 168,
+        "NSE": 0.8895368789814768,
+        "NSE_log": 0.913484585557787,
+        "RMSE": 8.73090910600167,
+        "MAE": 4.579618359277345,
+        "sesgo": 0.5783253371117131,
+        "razon_pico_med": 1.1231813748269786,
+        "razon_pico_p25": 0.9852711841590496,
+        "razon_pico_p75": 1.280123902321448,
+        "dt_pico_med": 1.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.6011904761904762
+      },
+      "Calibrado con datos horarios": {
+        "n": 168,
+        "NSE": 0.8874094290986441,
+        "NSE_log": 0.9195800718047781,
+        "RMSE": 8.814584040886212,
+        "MAE": 4.417019379615885,
+        "sesgo": -0.2908246522717579,
+        "razon_pico_med": 1.0693102711822222,
+        "razon_pico_p25": 0.9451455313167133,
+        "razon_pico_p75": 1.200981493662546,
+        "dt_pico_med": 2.0,
+        "dt_pico_abs_med": 3.0,
+        "pico_en_3h": 0.5595238095238095
+      }
+    }
+  }
+}

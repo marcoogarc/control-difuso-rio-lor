@@ -13,7 +13,7 @@
 <details>
 <summary><b>English summary</b></summary>
 
-Streamflow forecasting and flood monitoring for the Lor river (NW Spain). An 81-rule Mamdani fuzzy system estimates the runoff coefficient, a fuzzy moisture gate accounts for how recharged the catchment is, a three-zone hydrological model routes the water, and a second fuzzy module turns the forecast peak into a probability of crossing reference levels. Calibrated by differential evolution on 448 rainfall episodes (2016–2026). Out of sample (2023–2026): Nash–Sutcliffe efficiency 0.88, against 0.41 for persistence. The ablation study is reported as it came out: once the moisture gate is in, the 81 rules do not beat a constant coefficient; fuzzy logic pays off in the gate and in the probability module. Interface, code and documentation are in Spanish.
+Streamflow forecasting and flood monitoring for the Lor river (NW Spain). An 81-rule Mamdani fuzzy system estimates the runoff coefficient, a fuzzy moisture gate accounts for how recharged the catchment is, a three-zone hydrological model routes the water, the simulated flow is fed back into the rules every hour, and a second fuzzy module turns the forecast peak into a probability of crossing reference levels. Calibrated by differential evolution on 448 rainfall episodes (2016–2026). Out of sample (2023–2026): Nash–Sutcliffe efficiency 0.89, against 0.41 for persistence. The ablation study is reported as it came out: most of the gain comes from the hydrology and the moisture gate; with the feedback, the 81 rules tie a constant coefficient on 2023–2026 and beat it by a small margin (0.3 m³/s of RMSE) in cross-validation. Interface, code and documentation are in Spanish.
 
 </details>
 
@@ -21,8 +21,8 @@ Streamflow forecasting and flood monitoring for the Lor river (NW Spain). An 81-
 
 | Cifra | Qué es |
 |:-:|---|
-| **0,88** | Eficiencia de Nash-Sutcliffe fuera de muestra (2023-2026, 168 episodios de lluvia). Suponer que el río se queda como está da 0,41 |
-| **9,2 m³/s** | Error cuadrático medio en esa misma prueba, frente a 20,2 |
+| **0,89** | Eficiencia de Nash-Sutcliffe fuera de muestra (2023-2026, 168 episodios de lluvia). Suponer que el río se queda como está da 0,41 |
+| **8,8 m³/s** | Error cuadrático medio en esa misma prueba, frente a 20,1 |
 | **1.023** | Días simulados con la lluvia que el modelo meteorológico había previsto de verdad, no con la que luego cayó |
 | **81** | Reglas difusas que se pueden inspeccionar una a una en la propia aplicación |
 
@@ -67,7 +67,7 @@ A tamaño completo: [Ahora](docs/app_ahora.png) · [Simulador](docs/app_simulado
 |---|---|
 | Intensidad de lluvia (mm/h) | débil · moderada · fuerte |
 | Lluvia previa, con memoria de 72 h (mm) | seca · húmeda · saturada |
-| Caudal antes del episodio (m³/s) | bajo · medio · alto |
+| Caudal (m³/s): el observado al empezar y después el simulado | bajo · medio · alto |
 | Cambio del caudal en 24 h (%) | bajando · estable · subiendo |
 
 *SI el caudal es **medio** Y la cuenca está **saturada** Y la lluvia es **fuerte** Y el río está **estable**, ENTONCES la escorrentía es **alta**.*
@@ -79,6 +79,8 @@ A tamaño completo: [Ahora](docs/app_ahora.png) · [Simulador](docs/app_simulado
   <img src="docs/figuras/conjuntos-claro.png" width="840" alt="Conjuntos difusos de las cuatro entradas de M1 y de su salida, el coeficiente de escorrentía">
 </picture>
 
+**Realimentación.** En cada hora M1 recibe como caudal y tendencia los que el propio modelo acaba de simular, así que las reglas ven crecer el río. Lo que se realimenta es qué reglas se activan, no el agua: el coeficiente no pasa de la salida máxima de M1 por la escala calibrada.
+
 **2. Compuerta de humedad: ¿está la cuenca recargada?** Tras un verano seco, el suelo se queda casi toda el agua. La compuerta es un grado de pertenencia a «cuenca recargada» según la lluvia acumulada $W$ (memoria de 10 días), y exige más agua si el río va bajo:
 
 ```math
@@ -89,13 +91,13 @@ G = g_0 + (1-g_0)\cdot\mathrm{clip}\left(\frac{W-a}{\Delta},\;0,\;1\right) \qqua
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/figuras/compuerta-movil-oscuro.png">
   <source media="(max-width: 600px)" srcset="docs/figuras/compuerta-movil-claro.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/figuras/compuerta-oscuro.png">
-  <img src="docs/figuras/compuerta-claro.png" width="840" alt="Grado de cuenca recargada según la humedad acumulada: empieza a subir a los 31 mm con el río no bajo y a los 52 mm con el río bajo">
+  <img src="docs/figuras/compuerta-claro.png" width="840" alt="Grado de cuenca recargada según la humedad acumulada: empieza a subir a los 26 mm con el río no bajo y a los 50 mm con el río bajo">
 </picture>
 
 **3. M3: ¿va a cruzar el río un nivel de referencia?** El pico previsto tiene un error de ±30 %, así que «pico ≥ nivel» no es una frontera nítida. La razón $r$ = pico previsto / nivel pertenece en cierto grado a *lejos*, *cerca* o *superado*, y de ahí sale una probabilidad calibrada con previsiones pasadas (valores para las primeras 48 h):
 
 ```math
-P(\text{cruzar}) = \frac{\sum_i \mu_i(r)\,c_i}{\sum_i \mu_i(r)} \qquad (c_{lejos};\,c_{cerca};\,c_{superado}) = (0{,}004;\;0{,}163;\;0{,}866)
+P(\text{cruzar}) = \frac{\sum_i \mu_i(r)\,c_i}{\sum_i \mu_i(r)} \qquad (c_{lejos};\,c_{cerca};\,c_{superado}) = (0{,}004;\;0{,}199;\;0{,}852)
 ```
 
 <picture>
@@ -119,25 +121,28 @@ Ajuste con 2016-2022 y prueba con 2023-2026 (168 episodios):
 
 | Modelo | NSE | RMSE (m³/s) | Pico en crecidas ≥ 60 m³/s (% del real) | Crecidas ≥ 95 m³/s detectadas |
 |---|:-:|:-:|:-:|:-:|
-| Persistencia (el río se queda como está) | 0,41 | 20,2 | 24 % | 3 de 14 |
+| Persistencia (el río se queda como está) | 0,41 | 20,1 | 24 % | 3 de 14 |
 | Calibración con datos diarios | 0,62 | 16,2 | 60 % | 4 de 14 |
 | Coeficiente constante, sin compuerta | 0,84 | 10,6 | 63 % | 5 de 14 |
 | Coeficiente constante + compuerta | 0,89 | 8,8 | 85 % | 9 de 14 |
-| **Difuso de 81 reglas + compuerta (el de la aplicación)** | **0,88** | **9,2** | **81 %** | **8 de 14** |
+| Difuso de 81 reglas + compuerta, entradas de caudal fijas | 0,88 | 9,2 | 81 % | 8 de 14 |
+| **Difuso + compuerta + realimentación (el de la aplicación)** | **0,89** | **8,8** | **86 %** | **10 de 14** |
 
-**El resultado incómodo:** con la compuerta puesta, las 81 reglas no mejoran a un coeficiente constante; quedan un poco por detrás (+0,39 m³/s de RMSE, intervalo del 90 %: 0,09 a 0,66). Se conservan porque son interpretables y el coste es pequeño. Donde la lógica difusa sí aporta es en la compuerta de humedad y en el módulo M3.
+**Qué aportan las 81 reglas.** Con las entradas de caudal fijas no mejoraban a un coeficiente constante (+0,39 m³/s de RMSE, intervalo del 90 %: 0,09 a 0,66): M1 no se enteraba de que el río estaba creciendo. Con la realimentación empatan con él en 2023-2026 (−0,01; de −0,28 a +0,23) y lo mejoran en la validación cruzada con los 448 episodios (−0,28; de −0,45 a −0,14). Es una ventaja pequeña: el salto grande lo dan la hidrología y la compuerta de humedad.
 
-Después de ese ajuste, el modelo de la aplicación se reajustó con los diez años. Una validación cruzada por años alternos de la misma estructura da también un NSE de 0,88.
+Después de ese ajuste, el modelo de la aplicación se reajustó con los diez años. La validación cruzada por años alternos de la misma estructura da un NSE de 0,88 y un RMSE de 8,1 m³/s.
 
 **Con lluvia prevista un día antes** (1.023 emisiones, 2024-2026), contando solo los días en que el río partía por debajo del nivel:
 
 | Nivel | Cruces reales | Anticipados | Falsas alarmas |
 |---|:-:|:-:|:-:|
-| 27 m³/s | 49 | 28 | 12 |
-| 42 m³/s | 26 | 17 | 5 |
-| 96 m³/s | 19 | 10 | 0 |
+| 27 m³/s | 49 | 29 | 12 |
+| 42 m³/s | 26 | 16 | 3 |
+| 96 m³/s | 19 | 8 | 0 |
 
-Son cifras del modelo de la aplicación; con parámetros ajustados solo hasta 2022 se anticipan 30, 19 y 9. Como probabilidad, el M3 reduce la puntuación de Brier un 10 % frente a un corte duro a 1-2 días; a 3 días la mejora es del 4 % y deja de ser significativa.
+Son cifras del modelo de la aplicación; con parámetros ajustados solo hasta 2022 se anticipan 52 de los 94 cruces, con 18 falsas alarmas. Como probabilidad, el M3 reduce la puntuación de Brier entre un 5 y un 9 % frente a un corte duro (a 1 y 2 días el intervalo del 90 % llega a incluir el cero).
+
+La realimentación no mejora los avisos cuando la lluvia es la prevista: a 1 día quedan igual y a 2 y 3 días la puntuación de Brier es un 7 % peor que sin ella. La versión anterior daba picos más altos y eso compensaba en parte que la previsión se queda corta.
 
 ## Límites
 
@@ -151,7 +156,8 @@ Son cifras del modelo de la aplicación; con parámetros ajustados solo hasta 20
 
 ```bash
 python -m unittest discover -s tests -v                        # pruebas (unos 15 s)
-python calibracion_horaria.py --retardos 6,3,1 --exponente-1   # reajusta el modelo (unos minutos); no toca parametros.json
+python calibracion_horaria.py --lazo --retardos 6,3,1 --exponente-1   # reajusta el modelo (tarda); no toca parametros.json
+python estudios/evaluar_modelo_en_produccion.py                # las tablas de resultados (unos 2 minutos)
 python estudios/backtest_cadena_completa.py parametros.json    # backtest con lluvia prevista
 python estudios/m3_alerta_difusa.py                            # M3 frente al corte duro
 python diagramas/generar.py --readme                           # redibuja las figuras (necesita Playwright)

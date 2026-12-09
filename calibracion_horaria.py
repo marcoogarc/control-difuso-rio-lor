@@ -1,6 +1,6 @@
 """
 Calibración y validación HORARIA por episodios del modelo completo (M1 + compuerta de humedad + tres zonas con retardo) - Río Lor en Parada.
-Uso:  python calibracion_horaria.py [--sin-exponente] [--caudal-base] [--retardos 6,3,1] [--curva [--kr]] [--equilibrado] [--deficit] [--constante] [--sin-compuerta] [--tau-w días] [--folds N [--procesos P] [--final]] [--salida carpeta]
+Uso:  python calibracion_horaria.py [--lazo] [--sin-exponente] [--caudal-base] [--retardos 6,3,1] [--curva [--kr]] [--equilibrado] [--deficit] [--constante] [--sin-compuerta] [--tau-w días] [--folds N [--procesos P] [--final]] [--salida carpeta]
 Lee datos/datos_horarios.csv (preparado por datos_horarios.py). NO toca parametros.json: escribe parametros_horarios.json en la carpeta
 de salida (resultados/horarios por defecto), que se copia a mano sobre parametros.json cuando la validación convence.
 
@@ -14,6 +14,8 @@ Parámetros calibrados (con los que el modelo no puede identificar a escala diar
   memoria, umbrales y anchura de la compuerta de humedad, y su mínimo.
 La ley de recesión (a, b) NO se recalibra: se comprobó con 237 recesiones limpias de 5 días (RMSE de ln Q = 0,040).
 La simulación está vectorizada entre episodios; la comprobación frente a ModeloCaudal.simular_zonas está en estudios/.
+Con --lazo (el modelo adoptado) M1 recibe en cada hora el caudal y la tendencia simulados: se calibra con una tabla precalculada del sistema
+difuso (interpolada), y las cifras que se publican se calculan después con el propio ModeloCaudal (estudios/evaluar_modelo_en_produccion.py).
 """
 import json
 import os
@@ -98,7 +100,7 @@ def preparar(d, m, ruta_cache, procesos=4):
     N = H + T
     R, CM = np.zeros((E, 3, N)), np.zeros((E, 3, N))
     obs, te = np.full((E, T), np.nan), np.zeros(E, int)
-    q0, tend, qb = np.zeros(E), np.zeros(E), np.zeros(E)
+    q0, tend, qb, q24 = np.zeros(E), np.zeros(E), np.zeros(E), np.zeros(E)
     Wp = {tau: np.zeros((E, N)) for tau in TAUS_W}
     Wf = {}
     for tau in TAUS_W:
@@ -115,6 +117,7 @@ def preparar(d, m, ruta_cache, procesos=4):
         obs[k, :n_k] = pd.Series(q[ini:fv + 1]).interpolate().bfill().ffill().values
         q0[k] = max(q[ini - 1], 0.05)
         tend[k] = m.tendencia_pct(q0[k], q[ini - 25])
+        q24[k] = q0[k] if np.isnan(q[ini - 25]) else q[ini - 25]
         qb[k] = np.nanmin(q[max(ini - 168, 0):ini])
         previa0[k] = m.lluvia_previa_ponderada([pa[ini - 24 * (j + 1):ini - 24 * j].sum() for j in range(5)])
         for tau in TAUS_W:
@@ -135,12 +138,111 @@ def preparar(d, m, ruta_cache, procesos=4):
         np.savez(ruta_cache, **guardado)
     for k, (ini, _, _) in enumerate(ev):
         CM[k, :, :H + te[k]] = guardado[f"e{ini}"]
-    return dict(ev=ev, R=R, CM=CM, obs=obs, te=te, q0=q0, qb=qb, tend=tend, Wp=Wp, T=T, N=N, fechas=[d.index[i] for i, _, _ in ev])
+    return dict(ev=ev, R=R, CM=CM, obs=obs, te=te, q0=q0, qb=qb, tend=tend, q24=q24, previa0=previa0, Wp=Wp, T=T, N=N, fechas=[d.index[i] for i, _, _ in ev])
+
+
+# ------------------------------------------------------------------ REALIMENTACIÓN: tabla de M1 y simulación hora a hora
+def _rejilla(puntos):
+    g = np.array(puntos, float)
+    return np.sort(np.r_[g, (g[:-1] + g[1:]) / 2])           # los quiebros de los conjuntos y un punto intermedio entre cada dos
+
+
+REJILLA = [_rejilla(g) for g in (
+    [0, .25, .5, .75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 30],        # lluvia mm/h
+    [0, 2, 4, 5.5, 7, 8.5, 10, 12, 14, 15, 17, 20, 22, 24, 26, 28, 200],                                       # lluvia previa mm
+    [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 19, 22, 25, 28, 31, 34, 37, 40, 500],                         # caudal m³/s
+    [-60, -20, -8, -6.5, -5, -3.5, -2, -1, 0, 1, 2, 3.5, 5, 6.5, 8, 20, 150])]                                 # tendencia %
+PASO = np.cumprod([1] + [len(g) for g in REJILLA[:0:-1]])[::-1]
+_TABLA = {}
+
+
+def tabla_m1(m):
+    """Salida de M1 (sin escala ni compuerta) en toda la rejilla; se calcula una vez por proceso, por trozos para no pedir memoria de golpe."""
+    if not _TABLA:
+        sys.path.insert(0, os.path.join(AQUI, "estudios"))
+        from difuso_vectorizado import crear
+        exacto = ModeloCaudal(cargar_parametros())
+        exacto.PASOS_CACHE = (1e-6,) * 4                     # sin redondear las entradas: la tabla se interpola
+        coef = crear(exacto)
+        forma = [len(g) for g in REJILLA]
+        total = int(np.prod(forma))
+        T = np.empty(total)
+        for a in range(0, total, 8000):
+            ind = np.unravel_index(np.arange(a, min(a + 8000, total)), forma)
+            T[a:a + 8000] = coef(*[g[i] for g, i in zip(REJILLA, ind)])
+        _TABLA["m1"] = T
+    return _TABLA["m1"]
+
+
+def m1_interpolado(tabla, *entradas):
+    """Interpolación lineal en las cuatro dimensiones (lluvia, previa, caudal, tendencia)."""
+    ind, peso = [], []
+    for g, x in zip(REJILLA, entradas):
+        x = np.clip(x, g[0], g[-1])
+        i = np.clip(np.searchsorted(g, x, side="right") - 1, 0, len(g) - 2)
+        ind.append(i)
+        peso.append((x - g[i]) / (g[i + 1] - g[i]))
+    base = sum(i * p for i, p in zip(ind, PASO))
+    valores = [tabla[base + sum(((c >> dim) & 1) * PASO[dim] for dim in range(4))] for c in range(16)]
+    for dim in range(4):                                     # se colapsa una dimensión cada vez
+        valores = [a + peso[dim] * (b - a) for a, b in zip(valores[0::2], valores[1::2])]
+    return valores[0]
+
+
+def recortar(P, sel):
+    """Solo los episodios de sel (y hasta el más largo): la simulación con realimentación va hora a hora y así tarda menos."""
+    guardados = P.setdefault("_recortes", {})
+    clave = np.asarray(sel).tobytes()
+    if clave not in guardados:
+        T = int(P["te"][sel].max())
+        guardados[clave] = dict(T=T, te=P["te"][sel], obs=P["obs"][sel][:, :T], R=P["R"][sel][:, :, :H + T], CM=P["CM"][sel][:, :, :H], q0=P["q0"][sel],
+                                q24=P["q24"][sel], previa0=P["previa0"][sel], Wp={k: v[sel][:, :H + T] for k, v in P["Wp"].items()})
+    return guardados[clave]
+
+
+def _simular_lazo(P, m, par):
+    """Como simular(), pero M1 ve en cada hora el caudal y la tendencia SIMULADOS (la compuerta sigue con el caudal inicial)."""
+    tabla = tabla_m1(m)
+    E, T = len(P["q0"]), P["T"]
+    R = P["R"][:, :, :H + T]
+    if "_previa" not in P:                                   # lluvia previa de M1 hora a hora: solo depende de la lluvia
+        previa = np.repeat(P["previa0"][:, None], H + T, axis=1)
+        for j in range(H + 1, H + T):
+            previa[:, j] = m.beta * previa[:, j - 1] + R[:, :, j - 1].mean(axis=1)
+        P["_previa"] = previa
+    previa = P["_previa"]
+    a = par["a_humeda"] + (par["a_seca"] - par["a_humeda"]) * np.clip((10.0 - P["q0"]) / 5.0, 0.0, 1.0)
+    G = par["g0"] + (1 - par["g0"]) * np.clip((P["Wp"][par["tau_w"]][:, :H + T] - a[:, None]) / par["ancho"], 0.0, 1.0)
+    vol = R * par.get("kr", 1.0) * (m.area / 3.0) / 3.6
+    C = np.zeros_like(R)
+    C[:, :, :H] = np.minimum(1.0, par["escala_c"] * P["CM"][:, :, :H] ** par["exponente"] * G[:, None, :H])    # agua ya en tránsito: entradas del inicio
+    hay = R > UMBRAL_LLUVIA
+    serie = np.empty((E, 25 + T))                            # columna 25 + t = caudal de la hora t; las 25 primeras son anteriores
+    serie[:, :25] = np.linspace(P["q24"], P["q0"], 25).T
+    al = np.exp(-1.0 / par["k_rapido"])
+    S = (P["q0"] / m.c) ** (1.0 / m.m)
+    r1, r2 = np.zeros(E), np.zeros(E)
+    for t in range(T):
+        e, z = np.nonzero(hay[:, :, H + t])
+        if len(e):
+            q_in = serie[:, 24 + t]
+            tend = np.clip((q_in - serie[:, t]) / np.maximum(q_in, 0.05) * 100.0, -60, 150)
+            bruto = m1_interpolado(tabla, R[e, z, H + t], previa[e, H + t], q_in[e], tend[e])
+            C[e, z, H + t] = np.minimum(1.0, par["escala_c"] * bruto ** par["exponente"] * G[e, H + t])
+        ent = sum(C[:, z_, H - lag + t] * vol[:, z_, H - lag + t] for z_, lag in enumerate(par["lags"]))
+        lenta = par["f"] * ((1 - C[:, :, H + t]) * vol[:, :, H + t]).sum(axis=1)
+        r1 = al * r1 + (1 - al) * ent
+        r2 = al * r2 + (1 - al) * r1
+        S = np.maximum(S + lenta - m.c * S ** m.m, 1e-9)
+        serie[:, 25 + t] = r2 + m.c * S ** m.m
+    return serie[:, 25:]
 
 
 # ------------------------------------------------------------------ SIMULACIÓN VECTORIZADA
 def simular(P, m, par, caudal_base=False):
     """Caudal horario (episodios x horas) con los parámetros de `par`. Equivale a ModeloCaudal.simular_zonas para cada episodio."""
+    if par.get("lazo"):
+        return _simular_lazo(P, m, par)
     E, T = len(P["ev"]), P["T"]
     ref = P["qb"] if caudal_base else P["q0"]
     mu_bajo = np.clip((10.0 - ref) / 5.0, 0.0, 1.0)
@@ -223,6 +325,9 @@ def _valor(c):
 
 def objetivo(x, P, m, sel, caudal_base, con_exponente):
     par = decodificar(x, con_exponente)
+    if par.get("lazo"):
+        sub = recortar(P, sel)
+        return _valor(componentes(sub, _simular_lazo(sub, m, par), np.arange(len(sel))))
     q = simular(P, m, par, caudal_base)
     if EQUILIBRADO:
         q0s, tot, n = P["q0"][sel], 0.0, 0
@@ -239,6 +344,7 @@ LIMITES = [(0.05, 1.6), (0.5, 3.0), (0.0, 1.0), (2.0, 8.0), (0, 24), (0, 16), (0
 LAGS_FIJOS = None                       # p. ej. [6, 3, 1]: no se calibran los retardos
 CONSTANTE = False                       # --constante: C único en vez de la salida del difuso (línea base)
 DEFICIT = False                         # --deficit: x[12] = a_def (mm que sube el umbral con cuenca agotada), x[13] = w90_ref (mm)
+LAZO = False                            # --lazo: M1 ve en cada hora el caudal y la tendencia simulados
 CURVA = False                           # --curva: x[0]=techo hi, x[1]=forma gamma, x[12]=suelo lo, x[13]=kappa (infiltración ∝ G^kappa)
 
 
@@ -248,6 +354,8 @@ def decodificar(x, con_exponente=True):
                a_humeda=x[8], a_seca=max(x[9], x[8]), ancho=x[10], g0=x[11])
     if CONSTANTE:
         par["constante"] = True
+    if LAZO:
+        par["lazo"] = True
     if DEFICIT and not CURVA:
         par.update(a_def=x[12], w90_ref=x[13])
     if CURVA:
@@ -269,7 +377,7 @@ def vector_actual(base):
 
 
 def actuales(p):
-    return dict(escala_c=p["escala_c"], exponente=1.0, f=p["f_infiltracion"], k_rapido=p["k_rapido_h"], lags=list(p["retardos_zonas_h"]),
+    return dict(lazo=bool(p.get("realimentacion")), escala_c=p["escala_c"], exponente=1.0, f=p["f_infiltracion"], k_rapido=p["k_rapido_h"], lags=list(p["retardos_zonas_h"]),
                 tau_w=int(round(p["humedad_tau_d"])), a_humeda=p["humedad_a_humeda"], a_seca=p["humedad_a_seca"], ancho=p["humedad_ancho"], g0=p["humedad_g0"])
 
 
@@ -279,6 +387,8 @@ def par_desde_json(j):
                tau_w=int(round(j["humedad_tau_d"])), a_humeda=j["humedad_a_humeda"], a_seca=j["humedad_a_seca"], ancho=j["humedad_ancho"], g0=j["humedad_g0"])
     if j.get("c_constante"):
         par["constante"] = True
+    if j.get("realimentacion"):
+        par["lazo"] = True
     if "deficit_largo_plazo" in j:
         par.update(a_def=j["deficit_largo_plazo"]["a_def"], w90_ref=j["deficit_largo_plazo"]["w90_ref"])
     if "curva_c" in j:
@@ -369,7 +479,7 @@ def main(salida, con_exponente=True, caudal_base=False):
     nuevos = dict(P0)
     nuevos.update(escala_c=round(par["escala_c"], 4), f_infiltracion=round(par["f"], 4), k_rapido_h=round(par["k_rapido"], 3), retardos_zonas_h=par["lags"],
                   humedad_tau_d=float(par["tau_w"]), humedad_a_humeda=round(par["a_humeda"], 2), humedad_a_seca=round(par["a_seca"], 2),
-                  humedad_ancho=round(par["ancho"], 2), humedad_g0=round(par["g0"], 4), exponente_c=round(par["exponente"], 4), caudal_base_compuerta=bool(caudal_base))
+                  humedad_ancho=round(par["ancho"], 2), humedad_g0=round(par["g0"], 4), exponente_c=round(par["exponente"], 4), caudal_base_compuerta=bool(caudal_base), realimentacion=bool(par.get("lazo")))
     if par.get("constante"):
         nuevos["c_constante"] = True
     if par.get("a_def"):
@@ -448,10 +558,10 @@ def cruzada(salida, folds, con_exponente=True, caudal_base=False, procesos=4, fi
         nuevos = dict(P0)
         nuevos.update(escala_c=round(par["escala_c"], 4), f_infiltracion=round(par["f"], 4), k_rapido_h=round(par["k_rapido"], 3), retardos_zonas_h=par["lags"],
                       humedad_tau_d=float(par["tau_w"]), humedad_a_humeda=round(par["a_humeda"], 2), humedad_a_seca=round(par["a_seca"], 2),
-                      humedad_ancho=round(par["ancho"], 2), humedad_g0=round(par["g0"], 4), exponente_c=round(par["exponente"], 4), caudal_base_compuerta=bool(caudal_base))
+                      humedad_ancho=round(par["ancho"], 2), humedad_g0=round(par["g0"], 4), exponente_c=round(par["exponente"], 4), caudal_base_compuerta=bool(caudal_base), realimentacion=bool(par.get("lazo")))
         q_f = simular(P, m, par, caudal_base)
         nuevos["calibracion_horaria"] = dict(fecha=str(date.today()), datos=f"{d.index[0].date()} a {d.index[-1].date()}", episodios=E, ajuste="final con todos los episodios",
-                                             nse_dentro_de_muestra=round(float(metricas(P, q_f, np.arange(E))["NSE"]), 3), validacion_fuera_de_muestra="ver resultados/horarios/CV2 (validación cruzada por años, misma estructura)")
+                                             nse_dentro_de_muestra=round(float(metricas(P, q_f, np.arange(E))["NSE"]), 3), validacion_fuera_de_muestra="ver la validación cruzada por años (--folds 2), misma estructura")
         with open(os.path.join(salida, "parametros_horarios.json"), "w", encoding="utf-8") as fh:
             json.dump(nuevos, fh, indent=2, ensure_ascii=False)
         print("Ajuste final:", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in par.items()}, f"| NSE dentro de muestra {nuevos['calibracion_horaria']['nse_dentro_de_muestra']} | {time.time() - t0:.0f} s")
@@ -511,7 +621,7 @@ def cruzada(salida, folds, con_exponente=True, caudal_base=False, procesos=4, fi
     nuevos = dict(P0)
     nuevos.update(escala_c=round(par["escala_c"], 4), f_infiltracion=round(par["f"], 4), k_rapido_h=round(par["k_rapido"], 3), retardos_zonas_h=par["lags"],
                   humedad_tau_d=float(par["tau_w"]), humedad_a_humeda=round(par["a_humeda"], 2), humedad_a_seca=round(par["a_seca"], 2),
-                  humedad_ancho=round(par["ancho"], 2), humedad_g0=round(par["g0"], 4), exponente_c=round(par["exponente"], 4), caudal_base_compuerta=bool(caudal_base))
+                  humedad_ancho=round(par["ancho"], 2), humedad_g0=round(par["g0"], 4), exponente_c=round(par["exponente"], 4), caudal_base_compuerta=bool(caudal_base), realimentacion=bool(par.get("lazo")))
     if par.get("constante"):
         nuevos["c_constante"] = True
     if par.get("a_def"):
@@ -522,6 +632,7 @@ def cruzada(salida, folds, con_exponente=True, caudal_base=False, procesos=4, fi
     nuevos["calibracion_horaria"] = dict(fecha=str(date.today()), datos=f"{d.index[0].date()} a {d.index[-1].date()}", validacion=f"cruzada por años hidrológicos, {folds} grupos",
                                          episodios=E, objetivo="0,35·(1-NSE) + 0,20·(1-NSE ln) + 0,25·media|ln(pico sim/pico obs)| + 0,20·media(|Δt pico|/12 h)",
                                          metricas_fuera_de_muestra={k: {kk: vv for kk, vv in v.items() if not isinstance(vv, np.ndarray)} for k, v in ms_all.items()})
+    nuevos["calibracion_horaria"]["parametros_por_grupo"] = {str(g): decodificar(sol[f"grupo {g}"][0], con_exponente) for g in range(folds)}
     with open(os.path.join(salida, "parametros_horarios.json"), "w", encoding="utf-8") as fh:
         json.dump(nuevos, fh, indent=2, ensure_ascii=False)
     print(f"\nParámetros (ajuste con todos los episodios) en {os.path.join(salida, 'parametros_horarios.json')}; parametros.json NO se ha tocado.  Tiempo total {time.time() - t0:.0f} s")
@@ -535,6 +646,9 @@ if __name__ == "__main__":
         salida = args[k + 1]
     if "--retardos" in args:
         LAGS_FIJOS = [int(v) for v in args[args.index("--retardos") + 1].split(",")]
+    if "--lazo" in args:
+        LAZO = True
+        assert not {"--constante", "--curva", "--deficit", "--caudal-base", "--equilibrado"} & set(args), "opción no compatible con --lazo"
     if "--equilibrado" in args:
         EQUILIBRADO = True
     if "--deficit" in args:

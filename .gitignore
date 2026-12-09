@@ -9,5 +9,7 @@ resultados/ultima_emision.csv
 resultados/prueba_estres/
 resultados/horarios/**/cache_cm*.npz
 resultados/horarios/**/*.png
+resultados/horarios/produccion/series.npz
+resultados/horarios/**/log.txt
 # figuras generadas para pruebas
 diagramas/salida/

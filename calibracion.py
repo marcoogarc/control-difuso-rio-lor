@@ -3,8 +3,8 @@ Calibración OFFLINE con los datos de la CHMS (caudal medio diario + lluvia diar
 Uso:  python calibracion.py [datos/Datos.xlsx]
 Escribe parametros.json (lo lee selectores.py) e imprime la validación frente a la persistencia.
 
-AVISO (2026-12-01): los parámetros EN USO vienen de calibracion_horaria.py (datos horarios, modelo B), no de este script. Este es el
-procedimiento diario original: sobrescribiría parametros.json con valores peores (RMSE 16,2 frente a 9,2 m³/s en la validación horaria).
+AVISO (2026-12-01): los parámetros EN USO vienen de calibracion_horaria.py (datos horarios), no de este script. Este es el
+procedimiento diario original: sobrescribiría parametros.json con valores peores (RMSE de unos 16 frente a 9 m³/s en la validación horaria).
 Por eso se niega a escribirlo si parametros.json ya lleva una calibración horaria, salvo que se pase --forzar.
 
 Qué se calibra y qué no:

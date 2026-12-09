@@ -81,7 +81,8 @@ def simular_emisiones(Zesc):
         for t in range(T - 1):
             W[:, H + t + 1] = e * W[:, H + t] + pas[:, t]
         Wp[tau] = W
-    PP = dict(ev=[None] * E, T=T, q0=np.maximum(q[idx - 1], 0.05), qb=np.array([q[max(i - 168, 0):i].min() for i in idx]), R=R, CM=CM, Wp=Wp)
+    PP = dict(ev=[None] * E, T=T, q0=np.maximum(q[idx - 1], 0.05), qb=np.array([q[max(i - 168, 0):i].min() for i in idx]), R=R, CM=CM, Wp=Wp,
+              q24=np.where(np.isnan(q[idx - 25]), Q0E, q[idx - 25]), previa0=PREV0)      # los dos últimos solo los usa la realimentación
     return ch.simular(PP, m, par)[:, :V]
 
 

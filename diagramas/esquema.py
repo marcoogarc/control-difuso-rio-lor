@@ -29,11 +29,12 @@ def ejemplo(m):
     for k in range(i):
         previa, W = m.beta * previa + lluvia[k], W * e_w + lluvia[k]
     G = m.grado_recarga(W, q0)
-    C = m.coef_escorrentia(lluvia[i], previa, q0, 0.0, W)
+    q_m1, t_m1 = m.entradas_caudal(q, q0, q0)                 # caudal y tendencia que ve M1 en esa hora (con realimentación, simulados)
+    C = m.coef_escorrentia(lluvia[i], previa, q_m1[i], t_m1[i], W, caudal_compuerta=q0)
     assert abs(C - coefs[i]) < 1e-9, "el estado reconstruido no coincide con el de la simulación"
     evaluacion = AlertaDifusa(m.alerta_cfg).evaluar(q, q0)
     return dict(lluvia=areal, q=q, i=i, i_max=float(lluvia[i]), total=float(lluvia.sum()), previa=previa, W=W, G=G, C=C,
-                CM1=C / (m.escala_c * G), q0=q0, tendencia=0.0, pico=float(q.max()), niveles=evaluacion["niveles"])
+                CM1=C / (m.escala_c * G), q0=q0, caudal=float(q_m1[i]), tendencia=float(t_m1[i]), pico=float(q.max()), niveles=evaluacion["niveles"])
 
 
 def inferencia(variables, lluvia_mmh, previa_mm, caudal, tendencia):
@@ -104,7 +105,7 @@ def nodo_estado(L, x, y, w, h, F, c, columnas=4, titulo="Estado de la cuenca en 
     L.tarjeta(x, y, w, h, "fisico")
     cabecera(L, x, y, w, titulo, F, tipo="cálculo")
     ej = c.ej
-    datos = [("caudal inicial", f"{num(ej['q0'], 0)} m³/s"), ("cambio en 24 h", f"{num(ej['tendencia'], 0)} %"),
+    datos = [("caudal simulado", f"{num(ej['caudal'], 0)} m³/s"), ("cambio en 24 h", f"{num(ej['tendencia'], 0)} %"),
              ("lluvia previa (72 h)", f"{num(ej['previa'], 0)} mm"), ("humedad (10 días)", f"{num(ej['W'], 0)} mm")]
     filas = math.ceil(len(datos) / columnas)
     ancho_col = (w - 30) / columnas
@@ -136,7 +137,7 @@ def salida_c(L, x, y, w, h, c, F, rotulo=True):
     """Conjuntos de salida de M1, agregado de la hora de más lluvia y su centroide."""
     vC = c.variables[4]
     ej = c.ej
-    _, agregado, centro = inferencia(c.variables, ej["i_max"], ej["previa"], ej["q0"], ej["tendencia"])
+    _, agregado, centro = inferencia(c.variables, ej["i_max"], ej["previa"], ej["caudal"], ej["tendencia"])
     assert abs(centro - ej["CM1"]) < 0.01, (centro, ej["CM1"])
     e = Ejes(L, x, y, w, h, (0, 1))
     e.area(vC.universe, agregado, L.t["difuso"], opacidad=0.28)
@@ -157,7 +158,7 @@ def nodo_m1(L, x, y, w, h, F, c, apilado=False):
     vl, vp, vq, vt, _ = c.variables
     entradas = [(vl, (0, 12), ej["i_max"], "lluvia", f"{num(ej['i_max'])} mm/h"),
                 (vp, (0, 45), ej["previa"], "lluvia previa", f"{num(ej['previa'], 0)} mm"),
-                (vq, (0, 60), ej["q0"], "caudal", f"{num(ej['q0'], 0)} m³/s"),
+                (vq, (0, 60), ej["caudal"], "caudal", f"{num(ej['caudal'], 0)} m³/s"),
                 (vt, (-25, 25), ej["tendencia"], "tendencia", f"{num(ej['tendencia'], 0)} %")]
     y0 = y + F["t"] + F["s"] + 30
     if apilado:
@@ -283,7 +284,12 @@ def grafica_hidrograma(L, x, y, w, h, c, F, alto_lluvia=34):
     e.marcas_x([0, 12, 24, 36, 48], tam=F["p"] - 1, textos=["0 h", "12", "24", "36", "48 h"])
     k = int(np.argmax(q))
     L.circulo(e.X(k), e.Y(q[k]), 5, fill=L.t["fisico"], stroke=L.t["tarjeta"], sw=2)
-    L.tramos(e.X(k) + 8, e.Y(q[k]) - 9, [("pico ", 400, L.t["tinta2"]), (num(ej["pico"], 1), 700, None)], tam=F["s"])
+    rotulo = [("pico ", 400, L.t["tinta2"]), (num(ej["pico"], 1), 700, None)]
+    encima = [e.Y(n_["caudal"]) for n_ in c.m.alerta_cfg["niveles"][:2] if n_["caudal"] > q[k]]
+    if encima and e.Y(q[k]) - max(encima) < F["s"] + 12:        # la línea del nivel cruzaría el texto: se rotula por encima de ella
+        L.tramos(e.X(k), max(encima) - 6, rotulo, tam=F["s"], ancla="middle")
+    else:
+        L.tramos(e.X(k) + 8, e.Y(q[k]) - 9, rotulo, tam=F["s"])
 
 
 def zonas(L, x, y, w, h, F, c, horizontal=False):
@@ -434,7 +440,7 @@ def nodo_calibracion(L, x, y, w, h, F, apilado=False):
             L.texto(x + 56, yk + 8 + F["s"] + 7, " ".join(lineas[2:]), tam=F["s"], color=gris)
         yv = y0 + 14 + 3 * (2 * F["s"] + 22) + 4
         L.linea(x + 22, yv - 12, x + w - 18, yv - 12, L.t["borde"], 1.2)
-        for k, (texto, peso, color) in enumerate((("Prueba con 2023-2026: NSE 0,88", 700, None),
+        for k, (texto, peso, color) in enumerate((("Prueba con 2023-2026: NSE 0,89", 700, None),
                                                   ("Además: años alternos, ablación y backtest.", 400, gris),
                                                   ("Los conjuntos difusos no se optimizan:", 400, gris),
                                                   ("salen de los datos y del criterio hidrológico.", 400, gris))):
@@ -448,7 +454,7 @@ def nodo_calibracion(L, x, y, w, h, F, apilado=False):
             L.texto(xk + 32, y0 + 23 + j * (F["p"] + 5), texto, tam=F["p"], peso=600 if j < 2 else 400, color=None if j < 2 else gris)
     xv = x + 22 + 3 * ancho
     L.linea(xv - 14, y0 + 6, xv - 14, y + h - 14, L.t["borde"], 1.2)
-    for j, (texto, peso, color) in enumerate((("Prueba 2023-2026", 600, None), ("NSE 0,88; además,", 400, gris),
+    for j, (texto, peso, color) in enumerate((("Prueba 2023-2026", 600, None), ("NSE 0,89; además,", 400, gris),
                                               ("años alternos, ablación", 400, gris), ("y backtest", 400, gris))):
         L.texto(xv, y0 + 23 + j * (F["p"] + 5), texto, tam=F["p"], peso=peso, color=color)
 
@@ -467,6 +473,14 @@ def leyenda(L, x, y, F, filas):
             cx += 23 + ancho_texto(texto, F["p"]) + 26
 
 
+def lazo(L, x_caja, x_canal, y_desde, y_hasta, F, texto, y_texto):
+    """Realimentación: el caudal simulado vuelve a las entradas de M1. Sale de la hidrología y sube por el margen derecho."""
+    color = L.t["fisico"]
+    L.flecha([(x_caja, y_desde), (x_canal, y_desde), (x_canal, y_hasta), (x_caja, y_hasta)], color=color, sw=2.4, extra='stroke-dasharray="7 5"')
+    xt = x_canal + F["p"] + 3
+    L.texto(xt, y_texto, texto, tam=F["p"], peso=600, color=color, ancla="middle", extra=f'transform="rotate(-90 {xt:.1f} {y_texto:.1f})"')
+
+
 # ------------------------------------------------------------------ ESQUEMA COMPLETO
 def arquitectura(c, tema="claro", titulo=True):
     """Esquema ancho (documento y README de escritorio)."""
@@ -480,21 +494,22 @@ def arquitectura(c, tema="claro", titulo=True):
         L.texto(24, 76, "Río Lor en Parada. El esquema sigue un ejemplo calculado por el propio modelo, de arriba abajo.", tam=17, color=L.t["tinta2"])
     leyenda(L, 24, cab + 22, F, [[("datos", "Datos y salidas"), ("difuso", "Lógica difusa"), ("fisico", "Cálculo físico"), ("calib", "Calibración"),
                                   ("insignia", "valor fijado en ese paso de la calibración")]])
-    X0, X1 = 82, 976
+    X0, X1 = 82, 950
     y = cab + 40
     nodo_prevista(L, 24, y, 458, 100, F, c)
-    nodo_observados(L, 500, y, 476, 100, F, c)
+    nodo_observados(L, 500, y, X1 - 500, 100, F, c)
     y_prev_fin = y + 100
     y = y_prev_fin + 28
     L.flecha([(740, y_prev_fin), (740, y)])
     nodo_estado(L, X0, y, X1 - X0, 102, F, c)
+    y_estado_medio = y + 62
     y_estado_fin = y + 102
     y = y_estado_fin + 32
     xm1, xg = X0, 668
     L.flecha([(372, y_estado_fin), (372, y)])
-    L.flecha([(822, y_estado_fin), (822, y)])
+    L.flecha([(766, y_estado_fin), (766, y)])
     L.texto(384, y_estado_fin + 21, "caudal, tendencia y lluvia previa", tam=F["p"], color=L.t["tinta2"])
-    L.texto(834, y_estado_fin + 21, "humedad y caudal", tam=F["p"], color=L.t["tinta2"])
+    L.texto(778, y_estado_fin + 21, "humedad y caudal inicial", tam=F["p"], color=L.t["tinta2"])
     nodo_m1(L, xm1, y, 570, 250, F, c)
     nodo_compuerta(L, xg, y, X1 - xg, 250, F, c)
     L.insignia(X1 - 4, y + 4, 1)
@@ -502,14 +517,14 @@ def arquitectura(c, tema="claro", titulo=True):
     y_m1_fin = y + 250
     y = y_m1_fin + 30
     L.flecha([(372, y_m1_fin), (372, y)])
-    L.flecha([(822, y_m1_fin), (822, y)])
+    L.flecha([(766, y_m1_fin), (766, y)])
     L.texto(384, y_m1_fin + 20, "C", tam=F["s"], peso=700)
-    L.texto(834, y_m1_fin + 20, "G", tam=F["s"], peso=700)
+    L.texto(778, y_m1_fin + 20, "G", tam=F["s"], peso=700)
     nodo_efectivo(L, X0, y, X1 - X0, 56, F, c)
     y_ef_fin = y + 56
     y = y_ef_fin + 30
-    L.flecha([(529, y_ef_fin), (529, y)])
-    L.texto(541, y_ef_fin + 20, "reparte la lluvia de cada hora", tam=F["p"], color=L.t["tinta2"])
+    L.flecha([(516, y_ef_fin), (516, y)])
+    L.texto(528, y_ef_fin + 20, "reparte la lluvia de cada hora", tam=F["p"], color=L.t["tinta2"])
     nodo_hidrologia(L, X0, y, X1 - X0, 270, F, c)
     y_hid_medio = y + 146
     y_hid_fin = y + 270
@@ -523,10 +538,11 @@ def arquitectura(c, tema="claro", titulo=True):
     L.flecha([(352, y_hid_fin), (352, y)])
     L.tramos(364, y_hid_fin + 21, [("pico previsto: ", 400, L.t["tinta2"]), (f"{num(c.ej['pico'], 1)} m³/s", 600, None)], tam=F["p"])
     nodo_m3(L, X0, y, 544, 240, F, c)
-    nodo_salida(L, 656, y, X1 - 656, 240, F, c)
-    L.flecha([(X0 + 544, y + 120), (656, y + 120)])
+    nodo_salida(L, 648, y, X1 - 648, 240, F, c)
+    L.flecha([(X0 + 544, y + 120), (648, y + 120)])
+    lazo(L, X1, 976, y_hid_medio, y_estado_medio, F, "el caudal simulado vuelve a M1 cada hora", (y_estado_medio + y_hid_medio) / 2)
     y = y + 240 + 20
-    nodo_calibracion(L, 24, y, 952, 146, F)
+    nodo_calibracion(L, 24, y, X1 - 24, 146, F)
     L.alto = int(y + 146 + 10)
     return L
 
@@ -536,7 +552,7 @@ def arquitectura_movil(c, tema="claro"):
     F = dict(t=23, s=19, p=17)
     W = 600
     L = Lienzo(W, 100, tema)
-    X, w = 20, 560
+    X, w = 20, 536
     L.texto(X, 46, "De la lluvia prevista a la", tam=33, peso=700)
     L.texto(X, 84, "probabilidad de crecida", tam=33, peso=700)
     L.texto(X, 118, "Río Lor en Parada, con un ejemplo calculado.", tam=19, color=L.t["tinta2"])
@@ -544,9 +560,9 @@ def arquitectura_movil(c, tema="claro"):
                            [("calib", "Calibración"), ("insignia", "valor fijado al calibrar")]])
 
     def bajar(y_fin, etiqueta=None):
-        L.flecha([(W / 2, y_fin), (W / 2, y_fin + 38)])
+        L.flecha([(X + w / 2, y_fin), (X + w / 2, y_fin + 38)])
         if etiqueta:
-            L.texto(W / 2 + 14, y_fin + 25, etiqueta, tam=F["p"], color=L.t["tinta2"])
+            L.texto(X + w / 2 + 14, y_fin + 25, etiqueta, tam=F["p"], color=L.t["tinta2"])
         return y_fin + 38
 
     y = 214
@@ -554,6 +570,7 @@ def arquitectura_movil(c, tema="claro"):
     nodo_observados(L, X, y + 138, w, 124, F, c)
     y = bajar(y + 138 + 124)
     nodo_estado(L, X, y, w, 206, F, c, columnas=2, titulo="Estado en la hora de más lluvia")
+    y_estado_medio = y + 110
     y = bajar(y + 206, "y la lluvia de esa hora")
     nodo_m1(L, X, y, w, 524, F, c, apilado=True)
     y += 524 + 16
@@ -563,6 +580,8 @@ def arquitectura_movil(c, tema="claro"):
     nodo_efectivo(L, X, y, w, 136, F, c, apilado=True)
     y = bajar(y + 136, "reparte la lluvia de cada hora")
     nodo_hidrologia(L, X, y, w, 684, F, c, apilado=True)
+    y_hid = y + 560
+    lazo(L, X + w, 576, y_hid, y_estado_medio, F, "el caudal simulado vuelve a M1 cada hora", (y_estado_medio + y_hid) / 2)
     y = bajar(y + 684, f"pico previsto: {num(c.ej['pico'], 1)} m³/s")
     nodo_m3(L, X, y, w, 476, F, c, apilado=True)
     y = bajar(y + 476)

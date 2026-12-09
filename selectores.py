@@ -13,6 +13,10 @@ CAMBIOS RESPECTO A LA V1 (calibrados con 10 años de caudal medio diario de la C
   - 4.ª entrada difusa: tendencia del caudal (bajando / estable / subiendo, en %/día), calculada con el
     caudal de hace 24 h. 'Estable' deja las reglas como estaban; 'bajando' baja y 'subiendo' sube
     medio nivel el coeficiente C. Si no se conoce el caudal de hace 24 h se asume estable.
+  - Realimentación (parámetro 'realimentacion'): en cada hora M1 recibe como caudal previo y tendencia los que el
+    propio modelo va simulando, no los del inicio del episodio; así "ve" que el río está creciendo. La compuerta de
+    humedad sigue usando el caudal inicial. Se ajusta con calibracion_horaria.py --lazo y se evalúa con
+    estudios/evaluar_modelo_en_produccion.py.
   - Conjuntos de 'previa' y 'caudal' anclados a los cuantiles de los datos; 'escala_c', 'f_infiltracion' y la
     compuerta se calibran con los datos horarios (calibracion_horaria.py).
   - Compuerta difusa de humedad (estudio_compuerta_caudal.py): el C de M1 se multiplica por el grado en que
@@ -47,16 +51,17 @@ PARAMETROS_POR_DEFECTO = {
     "humedad_g0": 0.1,                 # fracción de C que queda con la cuenca sin recargar
     "retardos_zonas_h": [6, 3, 1],     # h que tarda en llegar a Parada la escorrentía rápida de cada zona (cabecera, tramo medio, final).
                                        # Prudente: retardos mayores (12/5/1, 18/8/4) ajustan mejor las olas modestas pero retrasan 4-8 h el pico de las crecidas
+    "realimentacion": True,            # M1 ve en cada hora el caudal y la tendencia simulados (False: los del inicio, fijos durante el episodio)
     # M3 (alerta.py): niveles de SEGUIMIENTO no oficiales = percentiles 90/95/99 del caudal horario de A031, 2016-2026 (datos CHMS, 88.370 h), y el difuso que
-    # pasa del pico previsto / nivel a la probabilidad de cruzarlo. Conjuntos y consecuentes de estudios/m3_alerta_difusa.py (backtest 2024-2026, ICON-EU, con el modelo B adoptado).
+    # pasa del pico previsto / nivel a la probabilidad de cruzarlo. Conjuntos y consecuentes de estudios/m3_alerta_difusa.py (backtest 2024-2026, ICON-EU, con el modelo adoptado).
     "alerta_m3": {
         "niveles": [{"nombre": "Seguimiento I", "caudal": 27.0, "percentil": 90},
                     {"nombre": "Seguimiento II", "caudal": 42.0, "percentil": 95},
                     {"nombre": "Seguimiento III", "caudal": 96.0, "percentil": 99}],
         "ventana_corta_h": 48,         # el pico de las primeras 48 h usa los consecuentes de la previsión de ~1 día; el resto del horizonte, los de ~3 días
         "conjuntos": {"lejos": [-1, -0.5, 0.6, 0.85], "cerca": [0.6, 0.9, 0.95, 1.15], "superado": [0.95, 1.2, 99, 100]},   # sobre r = pico previsto / nivel
-        "consecuentes_corto": {"lejos": 0.004, "cerca": 0.163, "superado": 0.866},
-        "consecuentes_largo": {"lejos": 0.005, "cerca": 0.158, "superado": 0.807},
+        "consecuentes_corto": {"lejos": 0.004, "cerca": 0.199, "superado": 0.852},
+        "consecuentes_largo": {"lejos": 0.006, "cerca": 0.188, "superado": 0.806},
         "umbral_posible": 0.10,        # grado desde el que se habla de "posible" (unas 2-5 veces la frecuencia habitual de cruce, 2-5 %)
         "umbral_probable": 0.50,       # "probable": más probable que no
     },
@@ -146,6 +151,7 @@ class ModeloCaudal:
         self.m = 1.0 / (2.0 - P["recesion_b"])
         self.c = (P["recesion_a"] / self.m) ** self.m
         self.retardos = [int(x) for x in P["retardos_zonas_h"]]
+        self.realimentacion = bool(P.get("realimentacion", True))
         self.alerta_cfg = P["alerta_m3"]
         self.hum_tau, self.hum_g0 = P["humedad_tau_d"], P["humedad_g0"]
         self.hum_a_humeda, self.hum_a_seca, self.hum_ancho = P["humedad_a_humeda"], P["humedad_a_seca"], P["humedad_ancho"]
@@ -163,9 +169,10 @@ class ModeloCaudal:
         a = self.hum_a_humeda + (self.hum_a_seca - self.hum_a_humeda) * mu_bajo
         return self.hum_g0 + (1 - self.hum_g0) * float(np.clip((humedad_mm - a) / self.hum_ancho, 0, 1))
 
-    def coef_escorrentia(self, lluvia_mmh, previa_mm, caudal_m3s, tendencia_pct=0.0, humedad_mm=None):
+    def coef_escorrentia(self, lluvia_mmh, previa_mm, caudal_m3s, tendencia_pct=0.0, humedad_mm=None, caudal_compuerta=None):
         """C difuso escalado y, si se da la humedad acumulada, multiplicado por el grado de recarga.
-        La salida de M1 se memoriza por entradas redondeadas a PASOS_CACHE."""
+        La salida de M1 se memoriza por entradas redondeadas a PASOS_CACHE. caudal_compuerta: caudal con el que se decide
+        la recarga si no es el mismo que entra en M1 (con realimentación M1 ve el simulado y la compuerta el inicial)."""
         pl, pp, pq, pt = self.PASOS_CACHE
         clave = (round(lluvia_mmh / pl), round(previa_mm / pp), round(caudal_m3s / pq), round(tendencia_pct / pt))
         if clave not in self._cache:
@@ -175,7 +182,7 @@ class ModeloCaudal:
             self.sim.input["tendencia"] = float(np.clip(clave[3] * pt, -60, 150))
             self.sim.compute()
             self._cache[clave] = self.sim.output["C"]
-        recarga = 1.0 if humedad_mm is None else self.grado_recarga(humedad_mm, caudal_m3s)
+        recarga = 1.0 if humedad_mm is None else self.grado_recarga(humedad_mm, caudal_m3s if caudal_compuerta is None else caudal_compuerta)
         return min(1.0, self.escala_c * self._cache[clave] * recarga)
 
     def lluvia_previa_ponderada(self, lluvias_dias):
@@ -188,6 +195,20 @@ class ModeloCaudal:
         if q_hace_24h is None:
             return 0.0
         return float(np.clip((q_inicial - q_hace_24h) / max(q_inicial, 0.05) * 100.0, -60, 150))
+
+    @staticmethod
+    def historia_previa(q0, q_hace_24h):
+        """Caudal de las 25 horas anteriores al inicio (de la -25 a la -1): la recta entre el de hace 24 h y el actual; sin dato, constante."""
+        return list(np.linspace(q0 if q_hace_24h is None else float(q_hace_24h), q0, 25))
+
+    def entradas_caudal(self, q, q_inicial, q_hace_24h=None):
+        """Caudal previo y tendencia que vio M1 en cada hora de una simulación q ya hecha (para explicarla)."""
+        q0 = max(float(q_inicial), 0.05)
+        if not self.realimentacion:
+            return np.full(len(q), q0), np.full(len(q), self.tendencia_pct(q0, q_hace_24h))
+        serie = np.concatenate([self.historia_previa(q0, q_hace_24h), q])
+        q_in = serie[24:24 + len(q)]                    # el de la hora anterior
+        return q_in, np.array([self.tendencia_pct(a, b) for a, b in zip(q_in, serie[:len(q)])])
 
     def simular(self, lluvia_mmh, q_inicial, lluvias_dias, q_hace_24h=None, horas_extra=HORAS_EXTRA, humedad_mm=None):
         """lluvia_mmh: lluvia horaria (mm/h) sobre toda la cuenca. Devuelve (lluvia, caudal, C) por hora.
@@ -203,9 +224,13 @@ class ModeloCaudal:
         # incluye la cola de las crecidas. El embalse rápido arranca vacío.
         S = (q0 / self.c) ** (1.0 / self.m)
         r1 = r2 = 0.0
-        q, coefs = [], []
+        serie = self.historia_previa(q0, q_hace_24h)        # caudal hora a hora; las 25 primeras son anteriores al inicio
+        coefs = []
         for i in lluvia:
-            C = self.coef_escorrentia(i, previa, q0, tend, W) if i > UMBRAL_LLUVIA else 0.0
+            C = 0.0
+            if i > UMBRAL_LLUVIA:
+                q_in, t_in = (serie[-1], self.tendencia_pct(serie[-1], serie[-25])) if self.realimentacion else (q0, tend)
+                C = self.coef_escorrentia(i, previa, q_in, t_in, W, caudal_compuerta=q0)
             previa = self.beta * previa + i
             W = W * e_w + i
 
@@ -219,9 +244,9 @@ class ModeloCaudal:
             # Tránsito lento no lineal (balance de masa: recarga - descarga)
             S = max(S + entrada_lenta - self.c * S ** self.m, 1e-9)
 
-            q.append(r2 + self.c * S ** self.m)
+            serie.append(r2 + self.c * S ** self.m)
             coefs.append(C)
-        return lluvia, np.array(q), np.array(coefs)
+        return lluvia, np.array(serie[25:]), np.array(coefs)
 
     def simular_zonas(self, lluvia_zonas, q_inicial, lluvias_dias, q_hace_24h=None, humedad_mm=None, hist_zonas=None, horas_extra=None):
         """Como simular, pero con la lluvia de cada zona (una por pluviómetro, mismo peso de área) y un retardo del camino rápido por
@@ -244,24 +269,27 @@ class ModeloCaudal:
         e_w = np.exp(-1.0 / (24.0 * self.hum_tau))
         todo = np.hstack([hist, R])                              # columna j = H + t
         C = np.zeros_like(todo)
-        for j in range(H + T):                                   # C de cada zona; el estado solo avanza desde t = 0
+        vol = todo * (self.area / nz) / 3.6                      # m³/s equivalentes de cada zona
+        for j in range(H):                                       # agua que ya está en tránsito: con las entradas del inicio
             for z in range(nz):
                 if todo[z, j] > UMBRAL_LLUVIA:
                     C[z, j] = self.coef_escorrentia(todo[z, j], previa, q0, tend, W)
-            if j >= H:
-                ia = float(todo[:, j].mean())
-                previa, W = self.beta * previa + ia, W * e_w + ia
-        vol = todo * (self.area / nz) / 3.6                      # m³/s equivalentes de cada zona
-        rapida = C * vol
         S = (q0 / self.c) ** (1.0 / self.m)
         r1 = r2 = 0.0
-        q = np.empty(T)
-        for t in range(T):
-            entrada = sum(rapida[z, H + t - lags[z]] for z in range(nz))
+        serie = self.historia_previa(q0, q_hace_24h)
+        for j in range(H, H + T):                                # el C de cada hora y el tránsito avanzan juntos
+            q_in, t_in = (serie[-1], self.tendencia_pct(serie[-1], serie[-25])) if self.realimentacion else (q0, tend)
+            for z in range(nz):
+                if todo[z, j] > UMBRAL_LLUVIA:
+                    C[z, j] = self.coef_escorrentia(todo[z, j], previa, q_in, t_in, W, caudal_compuerta=q0)
+            ia = float(todo[:, j].mean())
+            previa, W = self.beta * previa + ia, W * e_w + ia
+            entrada = sum(C[z, j - lags[z]] * vol[z, j - lags[z]] for z in range(nz))
             r1 = self.alfa_rapido * r1 + (1 - self.alfa_rapido) * entrada
             r2 = self.alfa_rapido * r2 + (1 - self.alfa_rapido) * r1
-            S = max(S + self.f_inf * float(((1 - C[:, H + t]) * vol[:, H + t]).sum()) - self.c * S ** self.m, 1e-9)
-            q[t] = r2 + self.c * S ** self.m
+            S = max(S + self.f_inf * float(((1 - C[:, j]) * vol[:, j]).sum()) - self.c * S ** self.m, 1e-9)
+            serie.append(r2 + self.c * S ** self.m)
+        q = np.array(serie[25:])
         lluvia = R.mean(axis=0)
         peso = (C[:, H:] * R).sum(axis=0)
         return lluvia, q, np.divide(peso, R.sum(axis=0), out=np.zeros(T), where=R.sum(axis=0) > 0)

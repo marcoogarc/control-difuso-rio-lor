@@ -3,11 +3,12 @@ Entrada: r = pico previsto de las 48 h siguientes / umbral (río parte por debaj
 (la probabilidad de cruce salta entre 0,8 y 1,0): 'lejos' (r<0,6-0,85), 'cerca' (0,6-1,15, centro 0,9), 'superado' (>0,95-1,2).
 Consecuentes: probabilidad de cruce de cada conjunto (se estima con los años de entrenamiento: defuzzificación por altura = Mamdani con singletons).
 Comparación por puntuación de Brier (menor = mejor), validación dejando un año fuera (2024, 2025, 2026), los tres niveles (27, 42 y 96 m³/s) reunidos.
-Los consecuentes finales (todos los años) son los que lleva selectores.py en 'alerta_m3'; al final se comprueba que alerta.py da el mismo grado que este script."""
-import os, sys
+Los consecuentes finales (todos los años) son los que lleva selectores.py en 'alerta_m3'; al final se comprueba que alerta.py da el mismo grado que este script.
+Uso: python estudios/m3_alerta_difusa.py [backtest.csv] [--json salida.json]   (el JSON lleva las cifras que se publican)."""
+import json, os, sys
 import numpy as np, pandas as pd
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FICHERO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "backtest_B.csv"      # backtest del modelo adoptado (B); backtest_A2.csv = C constante
+FICHERO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "backtest_BL.csv"      # backtest del modelo adoptado (con realimentación); backtest_B.csv = sin ella, backtest_A2.csv = C constante
 b = pd.read_csv(os.path.join(AQUI, "resultados", "horarios", FICHERO), parse_dates=["emision"])
 LEADS = ("obs", "dia1", "dia2", "dia3")
 def trap(x, a, b_, c, d):
@@ -29,6 +30,7 @@ for lead in LEADS:
         s = b[b.q0 < U]
         rows.append(pd.DataFrame(dict(lead=lead, U=U, anio=s.emision.dt.year.values, r=(s[f"ps_{lead}"] / U).values, y=(s.po >= U).astype(float).values)))
 D = pd.concat(rows)
+CIFRAS = dict(fichero=FICHERO, brier={}, fiabilidad=[], consecuentes={})
 print(f"{'previsión':14s}{'casos':>7s}{'cruces':>8s} | {'Brier: clima':>13s}{'corte duro':>12s}{'difuso M3':>11s} | {'mejora del difuso sobre corte duro':>36s}")
 for lead in LEADS:
     d = D[D.lead == lead]; sc = {"clima": [], "duro": [], "difuso": []}; ys = []
@@ -46,6 +48,8 @@ for lead in LEADS:
     dif = br["difuso"][ix].mean(axis=1) - br["duro"][ix].mean(axis=1)
     print(f"{lead:14s}{n:7d}{int(np.concatenate(ys).sum()):8d} | {br['clima'].mean():13.4f}{br['duro'].mean():12.4f}{br['difuso'].mean():11.4f} | "
           f"{100 * (1 - br['difuso'].mean() / br['duro'].mean()):+6.1f} %  IC90 de la diferencia [{np.percentile(dif, 5):+.4f}, {np.percentile(dif, 95):+.4f}]")
+    CIFRAS["brier"][lead] = dict(casos=int(n), cruces=int(np.concatenate(ys).sum()), clima=float(br["clima"].mean()), duro=float(br["duro"].mean()),
+                               difuso=float(br["difuso"].mean()), p5=float(np.percentile(dif, 5)), p95=float(np.percentile(dif, 95)))
 cons = {}
 for lead in ("dia1", "dia2", "dia3"):
     d = D[D.lead == lead]; cons[lead] = ajustar(memb(d.r.values), d.y.values)
@@ -60,6 +64,11 @@ for lo, hi in ((0, 0.6), (0.6, 0.8), (0.8, 1.0), (1.0, 1.25), (1.25, 99)):
     k = (d.r >= lo) & (d.r < hi)
     g = np.mean([a.grado(x) for x in d.r[k]]) if k.sum() else float("nan")
     print(f"   r {lo:4.2f}-{hi:5.2f}: {int(k.sum()):5d} casos, cruzan {100 * d.y[k].mean():5.1f} %, grado medio del módulo {100 * g:5.1f} %")
+    CIFRAS["fiabilidad"].append(dict(desde=lo, hasta=hi, casos=int(k.sum()), cruzan=float(d.y[k].mean()), grado=float(g)))
+CIFRAS["consecuentes"] = {lead: {n: float(v) for n, v in zip(CONJ, cons[lead])} for lead in cons}
+if "--json" in sys.argv:
+    with open(sys.argv[sys.argv.index("--json") + 1], "w", encoding="utf-8") as f:
+        json.dump(CIFRAS, f, indent=1)
 for n, v in zip(CONJ, cons["dia1"]):
     assert abs(PARAMETROS_POR_DEFECTO["alerta_m3"]["consecuentes_corto"][n] - v) < 0.0015, ("consecuente distinto", n, v)
 for n, v in zip(CONJ, cons["dia3"]):

@@ -4,7 +4,7 @@ con el de una regresión logística con más variables, ajustada con 2024-2025 y
 import os, sys
 import numpy as np, pandas as pd
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FICHERO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "backtest_B.csv"      # backtest del modelo adoptado (B); backtest_A2.csv = C constante
+FICHERO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "backtest_BL.csv"      # backtest del modelo adoptado (con realimentación); backtest_B.csv = sin ella, backtest_A2.csv = C constante
 b = pd.read_csv(os.path.join(AQUI, "resultados", "horarios", FICHERO), parse_dates=["emision"])
 d = pd.read_csv(os.path.join(AQUI, "datos", "datos_horarios.csv"), index_col=0, parse_dates=True)
 f = pd.read_csv(os.path.join(AQUI, "datos", "prevision_historica_icon_eu.csv"), index_col=0, parse_dates=True)

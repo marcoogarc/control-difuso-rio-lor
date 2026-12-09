@@ -151,8 +151,9 @@ def simular(p):
             hora = int(np.argmax(ia[:dur])) if total > 0 else 0
         zona = int(np.argmax(zonas[:, min(hora, dur - 1)])) if hora < dur else 0
         lluvia_zona = float(zonas[zona, hora]) if hora < dur else 0.0
-        tendencia = MODELO.tendencia_pct(max(q0, 0.05), q24)
-        det = detalle_difuso(lluvia_zona, previa_t[hora], max(q0, 0.05), tendencia)
+        tendencia = MODELO.tendencia_pct(max(q0, 0.05), q24)             # la del inicio
+        q_m1, t_m1 = MODELO.entradas_caudal(q, q0, q24)                  # lo que ve M1 en cada hora: con realimentación, lo ya simulado
+        det = detalle_difuso(lluvia_zona, previa_t[hora], q_m1[hora], t_m1[hora])
         det.update(hora=hora, zona=("cabecera", "tramo medio", "final de cuenca")[zona], previa=float(previa_t[hora]), humedad=float(W_t[hora]), G=float(G_t[hora]),
                    C_final=float(min(1.0, MODELO.escala_c * det["C_difuso"] * G_t[hora])), escala_c=MODELO.escala_c)
         m3 = AlertaDifusa(MODELO.alerta_cfg).evaluar(q, q0, list(range(n)))

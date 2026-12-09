@@ -256,7 +256,7 @@ def seccion_seguimiento(m3, ventana=48):
             + '<p class="nota">Niveles propios del Lor (percentiles 90, 95 y 99 del caudal horario de 2016-2026), <b>no son avisos oficiales</b>: los umbrales de la CHMS '
               '(200, 280 y 480 m³/s) no se han alcanzado en esos diez años. La probabilidad la da un sistema difuso de una entrada (pico previsto / nivel) calibrado con 1.023 emisiones '
               'diarias de 2024-2026 hechas con previsiones reales de lluvia, que hay que leer con cautela: solo hubo 49, 26 y 19 cruces reales de cada nivel. '
-              'Con el pico previsto lejos del nivel, el río casi nunca lo cruzó; con el pico cerca, lo cruzó una de cada seis veces; con el pico por encima, más de cuatro de cada cinco. '
+              'Con el pico previsto lejos del nivel, el río casi nunca lo cruzó; con el pico cerca, lo cruzó una de cada cinco veces; con el pico por encima, más de cuatro de cada cinco. '
               'Pasadas las 48 h la previsión de lluvia pierde fiabilidad. "Posible" = al menos un 10 %; "probable" = al menos un 50 %.</p></section>')
 
 

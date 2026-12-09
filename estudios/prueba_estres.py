@@ -8,6 +8,9 @@ Guarda las gráficas en resultados/prueba_estres/ e imprime los resultados.
   2. Pruebas de monotonía: se varía una sola entrada y el pico debe crecer (o no bajar).
   3. Crecidas reales 2016-2026: se reproducen los peores días con su lluvia diaria real
      (repartida en H horas, H = 6/12/24) y se comparan con el caudal medio observado.
+  4. Tormentas mayores que las observadas: los episodios más lluviosos de datos/datos_horarios.csv con la lluvia
+     multiplicada hasta por 3. Con realimentación el caudal simulado vuelve a M1: se comprueba que no se dispara.
+     Admite los parámetros de otra versión del modelo para compararlos (--frente-a fichero.json).
 """
 import os
 import sys
@@ -20,7 +23,7 @@ import numpy as np
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)          # los módulos del modelo están en la carpeta de arriba
 
-from selectores import ModeloCaudal, UMBRALES, HORAS_EXTRA, escenarios_estres, serie
+from selectores import ModeloCaudal, UMBRALES, HORAS_EXTRA, cargar_parametros, escenarios_estres, serie
 
 SALIDA = os.path.join(RAIZ, "resultados", "prueba_estres")
 
@@ -147,11 +150,53 @@ def probar_reales(modelo, ruta_excel):
     return resumen
 
 
+# ------------------------------------------------------------------ 4. TORMENTAS MAYORES QUE LAS OBSERVADAS
+def probar_extrapolacion(modelo, otro=None, n=4, factores=(1.0, 1.5, 2.0, 3.0)):
+    from evaluar_modelo_en_produccion import Episodios
+    ep = Episodios()
+    lluvia = np.array([ep.pa[ini:fv + 1].sum() for ini, _, fv in ep.ev])
+    pico = np.nanmax(ep.obs, axis=1)
+    elegidos = list(dict.fromkeys([*np.argsort(pico)[::-1][:n], *np.argsort(lluvia)[::-1][:n]]))
+    print("\n" + "=" * 100 + "\n4. TORMENTAS MAYORES QUE LAS OBSERVADAS (lluvia del episodio x factor; pico en m³/s)\n" + "=" * 100)
+    print(f"{'episodio':12s}{'lluvia':>7s}{'q0':>6s}{'real':>6s}" + "".join(f"{'x' + format(f, 'g'):>8s}" for f in factores)
+          + ("   | otro modelo:" + "".join(f"{'x' + format(f, 'g'):>7s}" for f in factores) if otro else "") + f"{'C máx':>8s}")
+    problemas = []
+    techo = modelo.escala_c * 0.8445                              # el centroide de M1 no pasa de 0,844
+    for k in elegidos:
+        ini, _, fv = ep.ev[k]
+        picos, de_otro, c_max = [], [], 0.0
+        for modelo_, destino in ((modelo, picos), (otro, de_otro)):
+            if modelo_ is None:
+                continue
+            for f in factores:
+                _, q, c = modelo_.simular_zonas(ep.Z[:, ini:fv + 1] * f, ep.q0[k], ep.dias[k], q_hace_24h=ep.q24[k],
+                                                humedad_mm=ep.humedad(modelo_.hum_tau)[ini], hist_zonas=ep.Z[:, ini - 24:ini], horas_extra=0)
+                destino.append(q.max())
+                if modelo_ is modelo:
+                    c_max = max(c_max, c.max())
+                    if not np.all(np.isfinite(q)) or q.min() < 0:
+                        problemas.append(f"valores no válidos en {ep.fechas[k]:%d/%m/%Y} x{f:g}")
+        if any(b < a - 1e-6 for a, b in zip(picos, picos[1:])):
+            problemas.append(f"el pico baja al llover más en {ep.fechas[k]:%d/%m/%Y}")
+        if c_max > techo + 1e-9:
+            problemas.append(f"C supera su techo en {ep.fechas[k]:%d/%m/%Y}")
+        print(f"{ep.fechas[k]:%d/%m/%Y}  {lluvia[k]:7.0f}{ep.q0[k]:6.0f}{pico[k]:6.0f}" + "".join(f"{v:8.0f}" for v in picos)
+              + ("   |             " + "".join(f"{v:7.0f}" for v in de_otro) if otro else "") + f"{c_max:8.2f}")
+    print(f"  techo de C: escala_c x 0,844 = {techo:.2f}.  " + ("Sin problemas: el pico crece con la lluvia y C queda acotado." if not problemas else "PROBLEMAS: " + "; ".join(problemas)))
+    return problemas
+
+
 if __name__ == "__main__":
+    otro = None
+    if "--frente-a" in sys.argv:
+        i = sys.argv.index("--frente-a")
+        otro = ModeloCaudal(dict(cargar_parametros(sys.argv[i + 1]), realimentacion=False))
+        del sys.argv[i:i + 2]
     os.makedirs(SALIDA, exist_ok=True)
     modelo = ModeloCaudal()
     print(f"Parámetros: escala_c={modelo.escala_c}  f_infiltracion={modelo.f_inf}\n")
     probar_escenarios(modelo)
     fallos = probar_monotonia(modelo)
     probar_reales(modelo, sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, "datos", "Datos.xlsx"))
+    probar_extrapolacion(modelo, otro)
     print(f"\nPruebas de monotonía fallidas: {fallos}.  Gráficas en {SALIDA}/")

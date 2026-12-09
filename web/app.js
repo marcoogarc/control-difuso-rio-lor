@@ -135,7 +135,7 @@ function tablaM3(m3, ventana = 48) {
   }).join("");
   return `<div class="tabla-vista"><table><thead><tr><th>Nivel</th><th class="n">Caudal</th><th>Se supera</th><th class="n">Pico previsto en ${ventana} h (% del nivel)</th><th class="n">Prob. de cruzarlo en ${ventana} h</th>` +
          `<th class="n">Después: pico (% del nivel) · prob.</th><th>Categoría</th></tr></thead><tbody>${filas}</tbody></table></div>` +
-         `<p class="nota">Niveles propios del Lor (percentiles 90, 95 y 99 del caudal horario de 2016-2026), <b>no oficiales</b>. La probabilidad la da un sistema difuso de una entrada (pico previsto / nivel), calibrado con 1.023 emisiones diarias de 2024-2026 hechas con previsiones reales: con el pico lejos del nivel el río casi nunca lo cruzó, con el pico cerca lo cruzó una de cada seis veces y con el pico por encima, más de cuatro de cada cinco. Pasadas las 48 h la lluvia prevista pierde fiabilidad. «Posible» = al menos un 10 %; «probable» = al menos un 50 %.</p>`;
+         `<p class="nota">Niveles propios del Lor (percentiles 90, 95 y 99 del caudal horario de 2016-2026), <b>no oficiales</b>. La probabilidad la da un sistema difuso de una entrada (pico previsto / nivel), calibrado con 1.023 emisiones diarias de 2024-2026 hechas con previsiones reales: con el pico lejos del nivel el río casi nunca lo cruzó, con el pico cerca lo cruzó una de cada cinco veces y con el pico por encima, más de cuatro de cada cinco. Pasadas las 48 h la lluvia prevista pierde fiabilidad. «Posible» = al menos un 10 %; «probable» = al menos un 50 %.</p>`;
 }
 
 /* ---------------------------------------------------------------- 1 · AHORA */
@@ -255,7 +255,7 @@ const CONTROLES = [
   { id: "tendencia", et: "Tendencia del caudal en 24 h", min: -60, max: 100, paso: 5, v: 0, u: "%" },
   { id: "lluvia_previa_mm", et: "Lluvia de los 5 días anteriores", min: 0, max: 200, paso: 1, v: 10, u: "mm" },
   { id: "humedad_auto", et: "Calcular la humedad W con esos 5 días", tipo: "check", v: false },
-  { id: "humedad_mm", et: "Humedad acumulada W (memoria 30 días)", min: 0, max: 300, paso: 1, v: 60, u: "mm" },
+  { id: "humedad_mm", et: "Humedad acumulada W de la cuenca", min: 0, max: 300, paso: 1, v: 60, u: "mm" },
 ];
 const PRESETS = {
   "Cuenca seca + tormenta fuerte": { lluvia_mm: 80, duracion_h: 12, q0: 2, lluvia_previa_mm: 0, humedad_mm: 10, tendencia: 0, humedad_auto: false },
@@ -345,7 +345,7 @@ function pintaSim(r) {
   $("sim-m3").innerHTML = tablaM3(r.m3);
   // inspector
   const hs = $("hora"); hs.max = n - 1; hs.value = ins.hora; rellena(hs); $("hora-v").textContent = `${ins.hora} h (zona: ${ins.zona})`;
-  $("ins-resumen").innerHTML = `En esa hora llueven <b>${f(ins.valores.lluvia, 2)} mm/h</b> en la zona ${ins.zona}; la humedad previa (72 h) vale <b>${f(ins.valores.previa)} mm</b>, el caudal previo <b>${f(ins.valores.caudal)} m³/s</b> y la tendencia <b>${f(ins.valores.tendencia, 0)} %</b>. Se activan ${ins.n_reglas_activas} de las 81 reglas.`;
+  $("ins-resumen").innerHTML = `En esa hora llueven <b>${f(ins.valores.lluvia, 2)} mm/h</b> en la zona ${ins.zona}; la humedad previa (72 h) vale <b>${f(ins.valores.previa)} mm</b>, y el río va por <b>${f(ins.valores.caudal)} m³/s</b> (lo que el propio modelo acaba de simular) con un cambio del <b>${f(ins.valores.tendencia, 0)} %</b> en 24 h. Se activan ${ins.n_reglas_activas} de las 81 reglas.`;
   graficosEntrada("ins-grid", "ins-", ins.valores, ins.pertenencias);
   graficoSalida("g-salida", ins.agregada, ins.C_difuso);
   const maxF = Math.max(0.001, ...ins.reglas.map((x) => x.fuerza));
@@ -367,7 +367,7 @@ function pintaDifuso() {
   dibuja("g-gate", [
     { x: W, y: G(g.a_humeda), mode: "lines", name: "Caudal no bajo", line: { color: col.s3(), width: 2.4 } },
     { x: W, y: G(g.a_seca), mode: "lines", name: "Caudal bajo (< 5 m³/s)", line: { color: col.s2(), width: 2.4 } }],
-    base({ xaxis: EJE({ title: TITULO("humedad acumulada W (mm, memoria 30 días)") }), yaxis: EJE({ title: TITULO("compuerta G"), range: [0, 1.05] }), hovermode: "x" }));
+    base({ xaxis: EJE({ title: TITULO(`humedad acumulada W (mm, memoria de ${f(g.tau_d, 0)} días)`) }), yaxis: EJE({ title: TITULO("compuerta G"), range: [0, 1.05] }), hovermode: "x" }));
 }
 async function iniDifuso() {
   await definicion(); pintaDifuso(); repintores.difuso = pintaDifuso;
@@ -399,12 +399,12 @@ async function iniDatos() {
       <div class="tabla-vista"><table><thead><tr><th>Año hidrológico</th><th class="n">Máximo horario (m³/s)</th></tr></thead><tbody>${mx.map(([a, v]) => `<tr><td>${a}</td><td class="n">${f(v)}</td></tr>`).join("")}</tbody></table></div>
       <p class="nota">Ajuste de Gumbel a diez máximos anuales (orientativo):</p>
       <div class="tabla-vista"><table><thead><tr><th>Periodo de retorno</th>${ret.map(([t]) => `<th class="n">${t.slice(1)} años</th>`).join("")}</tr></thead><tbody><tr><td>Caudal (m³/s)</td>${ret.map(([, v]) => `<td class="n">${f(v, 0)}</td>`).join("")}</tr></tbody></table></div>
-      <p class="nota">Los umbrales oficiales de la CHMS (amarillo ${d.umbrales_chms.Amarillo}, naranja ${d.umbrales_chms.Naranja}, rojo ${d.umbrales_chms.Rojo} m³/s) corresponden a eventos de muy bajo periodo de retorno y no se han alcanzado en diez años. Es razonable: junto al cauce, en la estación y aguas arriba, es probable que no haya población ni infraestructuras clave (hipótesis, sin confirmar). Por eso el seguimiento M3 usa niveles propios, marcados como no oficiales.</p></article>
+      <p class="nota">Los umbrales oficiales de la CHMS (amarillo ${d.umbrales_chms.Amarillo}, naranja ${d.umbrales_chms.Naranja}, rojo ${d.umbrales_chms.Rojo} m³/s) corresponden a crecidas muy poco frecuentes (el amarillo, a un periodo de retorno de unos 20 años) y no se han alcanzado en diez años. Es razonable: junto al cauce, en la estación y aguas arriba, es probable que no haya población ni infraestructuras clave (hipótesis, sin confirmar). Por eso el seguimiento M3 usa niveles propios, marcados como no oficiales.</p></article>
     <article class="caja"><div class="caja-cab"><div><h2>Qué sabe y qué no sabe hacer el sistema</h2></div></div><ul class="lista">
-      <li><b>Funciona</b> con la cuenca húmeda y con crecidas: la validación horaria 2023-2026 acierta ~80 % del pico de las crecidas ≥ 60 m³/s y detecta 8 de 14 de las ≥ 95 m³/s.</li>
+      <li><b>Funciona</b> con la cuenca húmeda y con crecidas: la validación horaria 2023-2026 acierta ~85 % del pico de las crecidas ≥ 60 m³/s y detecta 10 de 14 de las ≥ 95 m³/s, aunque en un episodio concreto puede quedarse muy corto (el 25-feb-2024 hubo 164 m³/s y salen unos 57).</li>
       <li><b>No sabe</b> qué lluvia llegará: el error de la previsión de lluvia es el principal límite. Infravalora ~19 % de media (24 % en la cabecera) y a 4 días ya no sirve.</li>
-      <li><b>Error irreducible del pico: ±30 %.</b> Con todas las variables conocidas al empezar un episodio solo se explica el 4-9 % de ese error: lo demás depende de lo que 3 pluviómetros no ven.</li>
-      <li><b>Cuenca muy seca:</b> tiende a sobrestimar (~10-15 %) y a retrasar el pico ~3 h. La ola de noviembre de 2026 (real 20 m³/s) sigue sin reproducirse bien.</li>
+      <li><b>Error irreducible del pico: ±30 %.</b> Con todas las variables conocidas al empezar un episodio solo se explica el 2-7 % de ese error: lo demás depende de lo que 3 pluviómetros no ven.</li>
+      <li><b>Cuenca muy seca:</b> tiende a sobrestimar (~11 % en mediana). La ola de noviembre de 2026 (real 20 m³/s) sale a unos 41.</li>
       <li><b>Por encima de 176 m³/s no hay datos</b>: todo lo que diga ahí es extrapolación.</li>
       <li><b>Nieve:</b> sin temperatura no puede modelarse; en los datos no hay indicios claros de caudal que falte en invierno, pero tampoco puede descartarse.</li>
       <li><b>Incendios (julio de 2022, 27 % de la cuenca):</b> no se detecta un efecto robusto (factor ×1,05, intervalo del 90 % de ×0,88 a ×1,27). No se descarta hasta un +25 %.</li>

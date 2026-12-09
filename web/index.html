@@ -106,7 +106,7 @@
 
 <!-- 3 · EL DIFUSO POR DENTRO -->
 <section id="difuso" class="pestana">
-  <p class="intro">El módulo <b>M1</b> estima el coeficiente de escorrentía C con un sistema difuso de Mamdani: cuatro entradas con tres conjuntos cada una (81 reglas) y una salida con cuatro niveles. La <b>compuerta</b> multiplica C por el grado en que la cuenca está «recargada». Los conjuntos se anclaron a los datos observados.</p>
+  <p class="intro">El módulo <b>M1</b> estima el coeficiente de escorrentía C con un sistema difuso de Mamdani: cuatro entradas con tres conjuntos cada una (81 reglas) y una salida con cuatro niveles. La <b>compuerta</b> multiplica C por el grado en que la cuenca está «recargada». Los conjuntos se anclaron a los datos observados. <b>Realimentación:</b> el caudal y la tendencia que recibe M1 en cada hora son los que el propio modelo acaba de simular (en la primera, los observados), así que las reglas se enteran de que el río está creciendo.</p>
   <article class="caja"><div class="caja-cab"><div><h2>Las cuatro entradas</h2></div></div><div class="rejilla4" id="dif-grid"></div></article>
   <div class="dos-col igual">
     <article class="caja"><div class="caja-cab"><div><h2>Salida de M1: niveles de C</h2></div></div><div id="g-dif-salida" class="graf"></div>

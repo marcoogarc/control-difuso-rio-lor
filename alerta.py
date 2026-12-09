@@ -4,15 +4,15 @@ M3 - Nivel de SEGUIMIENTO difuso del río Lor en Parada (no oficial).
 Qué hace: convierte el pico de caudal previsto en la probabilidad de que el río cruce cada uno de tres niveles de referencia del propio Lor.
 Por qué difuso: el pico previsto tiene un error de unos ±30 % (modelo hidrológico y lluvia prevista), de modo que "pico >= umbral" no es una frontera
 sino una transición. En 1.023 emisiones diarias de 2024-2026 (backtest con previsiones reales de lluvia, estudios/backtest_cadena_completa.py) el río, partiendo
-por debajo del nivel, lo cruzó en las 48 h siguientes casi nunca (~0,4 %) si el pico previsto quedaba lejos (menos del 60-85 % del nivel), ~16 % si quedaba cerca
-(60-115 %) y ~87 % si lo superaba (más del 95-120 %). La transición entre esos tres casos es gradual, y una regla de corte duro la ignora.
+por debajo del nivel, lo cruzó en las 48 h siguientes casi nunca (~0,4 %) si el pico previsto quedaba lejos (menos del 60-85 % del nivel), ~20 % si quedaba cerca
+(60-115 %) y ~85 % si lo superaba (más del 95-120 %). La transición entre esos tres casos es gradual, y una regla de corte duro la ignora.
 
 Regla (una entrada, tres conjuntos, consecuentes singleton, defuzzificación por altura = Mamdani de consecuentes puntuales):
     SI el pico previsto / nivel es LEJOS     ENTONCES la probabilidad de cruzar es MUY BAJA   (~0,5 %)
     SI el pico previsto / nivel es CERCA     ENTONCES la probabilidad de cruzar es MEDIA      (~20 %)
     SI el pico previsto / nivel es SUPERADO  ENTONCES la probabilidad de cruzar es ALTA       (~80-85 %)
-Los consecuentes se estimaron con el backtest del modelo B de 2024-2025-2026 y se validaron dejando un año fuera: la puntuación de Brier mejora ~10 % respecto a la regla de
-corte duro con la previsión de 1-2 días (a 3 días un 4 %, ya sin significación). Hay dos juegos de consecuentes: para el pico de las primeras 48 h (previsión emitida ~1 día antes) y para el resto del horizonte (~3 días).
+Los consecuentes se estimaron con el backtest de 2024-2026 del modelo en uso (con realimentación) y se validaron dejando un año fuera: la puntuación de Brier mejora
+un 5 % respecto a la regla de corte duro con la previsión de 1-2 días (intervalo del 90 % que roza el cero) y un 9 % con la de 3 días. Hay dos juegos de consecuentes: para el pico de las primeras 48 h (previsión emitida ~1 día antes) y para el resto del horizonte (~3 días).
 
 Los NIVELES NO SON OFICIALES: son los percentiles 90, 95 y 99 del caudal horario de 2016-2026 en A031 (27, 42 y 96 m³/s). Los umbrales oficiales de la
 CHMS (200, 280 y 480 m³/s) no se han alcanzado en 10 años de datos horarios (máximo 176 m³/s) y siguen existiendo aparte, sin cambios.

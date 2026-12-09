@@ -220,7 +220,7 @@ def construir(modelo, estado, prevision, resultado, previas, obs_q):
                   + (informe._tabla(["Emitida"] + [f"a +{l} h: previsto / observado (m³/s)" for l in LEADS], ver, "num")
                      if ver else '<p class="nota">Aún no hay previsiones guardadas con tiempo suficiente para compararlas. Se irán acumulando en cada ejecución.</p>')
                   + '<p class="nota">Cada previsión emitida se guarda en datos/previsiones/. El error mezcla el del modelo hidrológico y el de la lluvia prevista.</p></section>')
-    partes.append('<section><p class="nota"><b>Prototipo académico.</b> Modelo calibrado con diez años de datos horarios (validación 2023-2026: NSE 0,88). Infravalora ~15-20 % el pico de las crecidas grandes, '
+    partes.append('<section><p class="nota"><b>Prototipo académico.</b> Modelo calibrado con diez años de datos horarios (validación 2023-2026: NSE 0,89). Infravalora ~15 % el pico de las crecidas grandes, '
                   'sobrestima con la cuenca muy seca y su error de pico ronda el ±30 %. Los niveles de seguimiento son propios y no oficiales. No es un sistema oficial de avisos; consulta la información de la '
                   'Confederación Hidrográfica del Miño-Sil (SAIH) y de Protección Civil.</p></section>')
     ahora = datetime.now()

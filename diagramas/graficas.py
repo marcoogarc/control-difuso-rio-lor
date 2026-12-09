@@ -249,7 +249,7 @@ def m3(c, tema="claro", movil=False):
 # ------------------------------------------------------------------ capturas de la aplicación (README)
 PANTALLAS = (("app_ahora", "Ahora", "estado del río, previsión y seguimiento", 0),        # el último número: fila del original donde se recorta
              ("app_simulador", "Simulador", "inventa una tormenta y mira qué pasa", 0),
-             ("app_difuso", "El difuso por dentro", "pertenencias, reglas activadas y centroide", 262),
+             ("app_difuso", "El difuso por dentro", "pertenencias, reglas activadas y centroide", 302),
              ("app_validacion", "Validación", "todos los resultados, también los que no favorecen", 0))
 
 
