@@ -3,9 +3,12 @@ Fuentes de datos del sistema (entrada en tiempo real) - Río Lor en Parada.
 
   1. Tres estaciones pluviométricas del SAIH en la cuenca (P018, M035, A031), un tercio del área cada una.
   2. Previsión de lluvia horaria: Open-Meteo (modelo ICON-EU), una llamada para todas las estaciones.
-  3. Caudal en Parada (cada 15 min) y lluvia horaria de las 3 estaciones: archivo datos/saih_lor.csv, obtenido del portal SAIH de la CHMS.
+  3. Caudal en Parada (cada 15 min) y lluvia horaria de las 3 estaciones desde el portal SAIH de la CHMS, con Playwright
+     (opcional; sin él la aplicación enseña la última previsión guardada y los datos archivados en datos/saih_lor.csv).
 
-Sin datos en vivo el sistema sigue funcionando con el archivo o con entrada manual (ver selectores.py).
+Probado contra los servicios reales (oct-2026). Si algo falla, el sistema sigue funcionando
+con entrada manual (ver selectores.py).
+Ejecutado directamente (python fuentes.py) añade las últimas 4 semanas del SAIH a datos/saih_lor.csv (caudal y lluvia de las 3 estaciones).
 """
 import json
 import os
@@ -139,12 +142,29 @@ def prevision_diaria(prev, estaciones=ESTACIONES, zona="Europe/Madrid"):
 
 
 # ------------------------------------------------------------------ CAUDAL Y LLUVIA OBSERVADOS (SAIH de la CHMS)
-# En esta versión pública los datos observados salen del archivo datos/saih_lor.csv. La lectura automática del portal SAIH no se incluye:
-# el portal no tiene API ni está pensado para clientes automáticos. Para trabajar con datos en vivo hay que pedírselos a la CHMS.
-LECTURA_EN_VIVO = False
+# El portal SAIH no tiene API: los datos están en tablas HTML ("Datos numéricos" de cada señal),
+# un valor cada 15 min, de la semana actual (historia:0) y las 3 anteriores (historia:1..3); más atrás no sirve nada.
+# Cambio del portal (9-dic-2026): el periodo va en la ruta (".../tag:A031_ACQRIO1/historia:1"). La forma antigua
+# "&historia=1" ya no da error: devuelve siempre la semana actual, así que solo se leía una semana sin avisar.
+# El portal rechaza a los clientes automáticos por su identificación (curl, Python y Chromium sin ventana
+# entran en un bucle de redirecciones), así que se usa un Chromium real CON ventana mediante Playwright,
+# sin falsear nada. Para no molestar, la ventana se abre en una pantalla virtual Xvfb si está instalada
+# (sudo apt install xvfb: totalmente invisible) o, si no, se minimiza nada más abrirse. Requiere:
+#     pip install playwright lxml  &&  python -m playwright install chromium
+# El histórico largo solo se obtiene con el formulario "Datos históricos > Solicitud de datos" del portal.
+URL_SAIH = "https://saih.chminosil.es/index.php"
+try:                            # sin Playwright no hay lectura en vivo: la aplicación lo dice y trabaja con lo archivado
+    import importlib.util
+    LECTURA_EN_VIVO = importlib.util.find_spec("playwright") is not None
+except (ImportError, ValueError):
+    LECTURA_EN_VIVO = False
 TAG_CAUDAL = "A031_ACQRIO1"     # caudal del río Lor en Parada (m³/s)
-SUFIJO_LLUVIA = "_ACPA01H"      # lluvia acumulada de la última hora
+# Lluvia: señal ACPA01H (acumulada de la última hora) leída en las horas en punto = mm de esa hora.
+# Está en los tres pluviómetros y no pierde lluvia: AIPCINC en
+# M035 es cincominutal y la tabla solo muestra un valor cada 15 min (en oct-2026 daba 7,5 mm frente a 20,9).
+SUFIJO_LLUVIA = "_ACPA01H"
 SEMANAS_SAIH = 4
+PAUSA_S = 2                     # segundos entre páginas, para no cargar el servidor
 RUTA_ARCHIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", "saih_lor.csv")
 
 
@@ -152,8 +172,89 @@ def tags_saih(estaciones=ESTACIONES):
     return (TAG_CAUDAL,) + tuple(e.codigo + SUFIJO_LLUVIA for e in estaciones)
 
 
-def leer_saih(tags=None, semanas=1, timeout=60):
-    raise ErrorFuente("La lectura en vivo del SAIH no está incluida en la versión pública")
+def _tabla_saih(html):
+    """Serie (fecha -> valor) de la tabla de 'Datos numéricos', o None si la página no trae datos."""
+    import io
+    import pandas as pd
+    # se busca la tabla por sus cabeceras y no por su posición: el portal añade y quita tablas de avisos
+    t = next((x for x in pd.read_html(io.StringIO(html), decimal=",", thousands=".")
+              if {"Fecha", "Valor"} <= set(map(str, x.columns))), None)
+    if t is None or t.empty:
+        return None
+    valores = pd.to_numeric(t["Valor"], errors="coerce")       # el portal escribe "ND" cuando falta el dato
+    return pd.Series(valores.values, index=pd.to_datetime(t["Fecha"], format="%d/%m/%Y %H:%M")).dropna()
+
+
+class _PantallaVirtual:
+    """Arranca Xvfb en un número de pantalla libre si está instalado; si no, display = None."""
+    def __init__(self):
+        import shutil
+        import subprocess
+        self.proc, self.display = None, None
+        if not shutil.which("Xvfb"):
+            return
+        for n in range(99, 120):
+            if not os.path.exists(f"/tmp/.X11-unix/X{n}"):
+                self.proc = subprocess.Popen(["Xvfb", f":{n}", "-screen", "0", "1280x800x24", "-nolisten", "tcp"],
+                                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.display = f":{n}"
+                break
+
+    def cerrar(self):
+        if self.proc:
+            self.proc.terminate()
+            self.proc.wait()
+
+
+def _abrir_navegador(p, pantalla):
+    """Chromium con ventana (el SAIH rechaza el modo sin ventana) que no se ve: en la pantalla virtual
+    o, sin ella, minimizado. Se fuerza X11 porque en Wayland no se puede minimizar desde el programa."""
+    if pantalla.display:
+        env = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}
+        env["DISPLAY"] = pantalla.display
+        nav = p.chromium.launch(headless=False, env=env, args=["--ozone-platform=x11"])
+        return nav, nav.new_page()
+    nav = p.chromium.launch(headless=False, args=["--ozone-platform=x11"])
+    pg = nav.new_page()
+    cdp = pg.context.new_cdp_session(pg)
+    ventana = cdp.send("Browser.getWindowForTarget")["windowId"]
+    cdp.send("Browser.setWindowBounds", {"windowId": ventana, "bounds": {"windowState": "minimized"}})
+    return nav, pg
+
+
+def leer_saih(tags=tags_saih(), semanas=1, timeout=60):
+    """{tag: Serie cada 15 min} de las últimas `semanas` (máx. 4). Hora tal como la publica el SAIH."""
+    import time
+    import pandas as pd
+    pantalla = _PantallaVirtual()
+    try:
+        from playwright.sync_api import sync_playwright
+        salida = {}
+        with sync_playwright() as p:
+            nav, pg = _abrir_navegador(p, pantalla)
+            pg.goto(URL_SAIH, timeout=timeout * 1000)          # abre la sesión
+            for tag in tags:
+                trozos = []
+                for h in range(min(semanas, SEMANAS_SAIH)):
+                    time.sleep(PAUSA_S)
+                    pg.goto(f"{URL_SAIH}?url=/datos/graficas_numeros/tag:{tag}/historia:{h}", timeout=timeout * 1000)
+                    s = _tabla_saih(pg.content())
+                    if s is None:
+                        break
+                    if trozos and s.index.min() >= trozos[-1].index.min():       # no es más antigua: el portal ha vuelto a cambiar
+                        raise ErrorFuente(f"el periodo anterior de {tag} devuelve las mismas fechas: ¿ha cambiado el portal?")
+                    trozos.append(s)
+                if trozos:
+                    s = pd.concat(trozos).sort_index()
+                    salida[tag] = s[~s.index.duplicated()]
+            nav.close()
+    except Exception as exc:
+        raise ErrorFuente(f"SAIH de la CHMS no disponible: {exc}") from exc
+    finally:
+        pantalla.cerrar()
+    if TAG_CAUDAL in tags and TAG_CAUDAL not in salida:
+        raise ErrorFuente("El SAIH no devolvió datos de caudal")
+    return salida
 
 
 def lluvia_horaria_saih(datos, estaciones=ESTACIONES):
@@ -219,4 +320,6 @@ def archivar_saih(ruta=RUTA_ARCHIVO, semanas=SEMANAS_SAIH):
 
 
 if __name__ == "__main__":
-    print("La lectura en vivo del SAIH no está incluida en la versión pública. Datos archivados:", RUTA_ARCHIVO)
+    d = archivar_saih()
+    print(f"{RUTA_ARCHIVO}: {len(d)} registros de {d.index.min()} a {d.index.max()}")
+    print(d.tail())

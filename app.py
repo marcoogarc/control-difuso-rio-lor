@@ -6,7 +6,7 @@ Interfaz única del proyecto: predicción de caudales del río Lor en Parada con
     python app.py --puerto 9000    otro puerto
 
 Un servidor local mínimo (solo escucha en 127.0.0.1, nada sale de tu equipo; funciona sin internet) sirve una página con cinco pestañas:
-  1. Ahora            estado de la cuenca, previsión, seguimiento M3 y si se cumplió (lo que antes era panel.py)
+  1. Ahora            estado en vivo, previsión, seguimiento M3 y si se cumplió (lo que antes era panel.py)
   2. Simulador        deslizadores sobre el modelo real: se ve cómo se activan las reglas difusas, cuánto vale C y el hidrograma
   3. El difuso        funciones de pertenencia, las 81 reglas y la compuerta de humedad
   4. Validación       estudio de ablación, validación cruzada, backtest con previsiones reales y calibración del M3
@@ -206,7 +206,7 @@ def estado_actual():
 
 def refrescar():
     """Lee el SAIH y la previsión, simula, guarda la emisión y la registra en el M3 (lo hace panel.ejecutar; tarda 1-3 minutos)."""
-    REFRESCO.update(estado="en curso", mensaje="Actualizando...", inicio=time.time(), fin=None)
+    REFRESCO.update(estado="en curso", mensaje="Leyendo el SAIH (navegador en segundo plano) y la previsión de lluvia...", inicio=time.time(), fin=None)
     salida = io.StringIO()
     try:
         with contextlib.redirect_stdout(salida):

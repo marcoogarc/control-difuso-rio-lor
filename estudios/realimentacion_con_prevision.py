@@ -2,7 +2,7 @@
 
     python estudios/backtest_cadena_completa.py resultados/horarios/B/parametros_horarios.json  --guardar resultados/horarios/backtest_B_hasta2022.csv
     python estudios/backtest_cadena_completa.py resultados/horarios/BL/parametros_horarios.json --guardar resultados/horarios/backtest_BL_hasta2022.csv
-    python estudios/realimentacion_con_prevision.py [--json salida.json]
+    python estudios/realimentacion_con_prevision.py [--corregida] [--json salida.json]      (--corregida: con la lluvia prevista corregida, backtests con --corregir)
 
 Los dos modelos se ajustaron solo con 2016-2022, así que 2024-2026 no se ha usado en ninguno. Para cada uno se ajustan los consecuentes de M3
 dejando un año fuera y se compara su puntuación de Brier (menor = mejor) en los tres niveles reunidos. El intervalo del 90 % sale de remuestrear
@@ -55,10 +55,11 @@ def errores(fichero, plazo):
     return D
 
 
-def comparar(n=4000, semilla=1):
+def comparar(n=4000, semilla=1, con_fichero="backtest_BL_hasta2022.csv", sin_fichero="backtest_B_hasta2022.csv"):
+    """Brier de con_fichero menos el de sin_fichero (negativo = mejor el primero), con su intervalo remuestreando meses enteros."""
     res = {}
     for plazo in ("obs", "dia1", "dia2", "dia3"):
-        con, sin_ = errores("backtest_BL_hasta2022.csv", plazo), errores("backtest_B_hasta2022.csv", plazo)
+        con, sin_ = errores(con_fichero, plazo), errores(sin_fichero, plazo)
         assert len(con) == len(sin_) and (con.emision.values == sin_.emision.values).all()
         d = con.e.values - sin_.e.values
         mes = con.emision.dt.to_period("M").astype(str).values
@@ -72,7 +73,7 @@ def comparar(n=4000, semilla=1):
 
 
 if __name__ == "__main__":
-    res = comparar()
+    res = comparar(**(dict(con_fichero="backtest_BLC_hasta2022.csv", sin_fichero="backtest_BC_hasta2022.csv") if "--corregida" in sys.argv else {}))
     print(f"{'lluvia':8s}{'Brier con':>11s}{'Brier sin':>11s}{'diferencia':>12s}   intervalo del 90 %")
     for plazo, r in res.items():
         print(f"{plazo:8s}{r['con']:11.4f}{r['sin']:11.4f}{r['diferencia']:+12.4f}   [{r['p5']:+.4f}, {r['p95']:+.4f}]")

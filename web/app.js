@@ -149,7 +149,7 @@ async function iniAhora() {
 }
 function pintaRefresco(r) {
   $("btn-refrescar").disabled = r.estado === "en curso";
-  $("estado-refresco").textContent = r.estado === "en curso" ? "Actualizando…" : r.estado === "ok" ? "Actualizado" : r.estado === "error" ? "No se pudo actualizar: " + r.mensaje : "";
+  $("estado-refresco").textContent = r.estado === "en curso" ? "Leyendo el SAIH en segundo plano (1-3 min)…" : r.estado === "ok" ? "Actualizado" : r.estado === "error" ? "No se pudo actualizar: " + r.mensaje : "";
 }
 function sondea() {
   clearInterval(sondeo);
@@ -175,7 +175,7 @@ function pintaAhora(e) {
     `<div class="mini">${ICONO.lluvia}<div><div class="mv">${f(e.lluvia_total)} mm</div><div class="ml">lluvia prevista en el horizonte</div></div></div>` +
     `<div class="mini">${ICONO.escudo}<div><div class="mv">${e.aviso_chms || "Ninguno"}</div><div class="ml">aviso oficial CHMS · amarillo desde ${e.umbrales_chms.Amarillo} m³/s</div></div></div>` +
     `<div class="mini">${ICONO.reloj}<div><div class="mv">${e.emitida.slice(11)}</div><div class="ml">${e.en_vivo === false ? `previsión guardada del ${e.emitida.slice(8, 10)}/${e.emitida.slice(5, 7)}` : `previsión emitida hace ${f(e.antiguedad_h, 1)} h`}</div></div></div>`;
-  if (e.en_vivo === false) { $("btn-refrescar").hidden = true; $("estado-refresco").textContent = "Demostración con datos archivados"; }
+  if (e.en_vivo === false) { $("btn-refrescar").hidden = true; $("estado-refresco").textContent = "Sin Playwright: datos archivados (instalación en el README)"; }
   // cifra en miniatura de las últimas 72 h
   const ox = e.observado.fecha, oy = e.observado.q;
   Plotly.react("g-spark", [{ x: ox, y: oy, mode: "lines", line: { color: tok("--tenue"), width: 2 }, hoverinfo: "skip" },
@@ -410,13 +410,13 @@ async function iniDatos() {
       <p class="nota">Los umbrales oficiales de la CHMS (amarillo ${d.umbrales_chms.Amarillo}, naranja ${d.umbrales_chms.Naranja}, rojo ${d.umbrales_chms.Rojo} m³/s) corresponden a crecidas muy poco frecuentes (el amarillo, a un periodo de retorno de unos 20 años) y no se han alcanzado en diez años. Es razonable: junto al cauce, en la estación y aguas arriba, es probable que no haya población ni infraestructuras clave (hipótesis, sin confirmar). Por eso el seguimiento M3 usa niveles propios, marcados como no oficiales.</p></article>
     <article class="caja"><div class="caja-cab"><div><h2>Qué sabe y qué no sabe hacer el sistema</h2></div></div><ul class="lista">
       <li><b>Funciona</b> con la cuenca húmeda y con crecidas: la validación horaria 2023-2026 acierta el 86 % del pico de las crecidas ≥ 60 m³/s y detecta 10 de 14 de las ≥ 95 m³/s, aunque en un episodio concreto puede quedarse muy corto (el 25-feb-2024 hubo 164 m³/s y salen unos 57).</li>
-      <li><b>No sabe</b> qué lluvia llegará: el error de la previsión de lluvia es el principal límite. Infravalora ~19 % de media (24 % en la cabecera) y a 4 días ya no sirve.</li>
+      <li><b>No sabe</b> qué lluvia llegará: el error de la previsión de lluvia es el principal límite. Infravalora ~19 % de media (24 % en la cabecera): se corrige por estación antes de simular, lo que quita el sesgo medio pero no el error de cada tormenta y da más falsas alarmas. A 4 días ya no sirve.</li>
       <li><b>Error irreducible del pico: ±30 %.</b> Con todas las variables conocidas al empezar un episodio solo se explica el 2-7 % de ese error: lo demás depende de lo que 3 pluviómetros no ven y de cuándo sale el agua que la cuenca ya tenía almacenada.</li>
       <li><b>Cuenca muy seca:</b> tiende a sobrestimar (~11 % en mediana). La ola de noviembre de 2026 (real 20 m³/s) sale a unos 41.</li>
       <li><b>Por encima de 176 m³/s no hay datos</b>: todo lo que diga ahí es extrapolación.</li>
       <li><b>Nieve y agua almacenada:</b> sin temperatura no puede modelarse. El agua que el modelo no reproduce en las crecidas de invierno no es lluvia que falte: en ningún episodio sale más agua de la medida, y en febrero de 2024 el río soltó tarde y de golpe el 62 % de la lluvia. Puede ser deshielo, suelo o acuífero; con lluvia y caudal no se separan.</li>
       <li><b>Incendios (julio de 2022, 27 % de la cuenca):</b> no se detecta un efecto robusto (factor ×1,05, intervalo del 90 % de ×0,88 a ×1,27). No se descarta hasta un +25 %.</li>
-      <li><b>Datos en vivo:</b> esta versión trabaja con datos archivados; la lectura automática del portal SAIH no se incluye.</li>
+      <li><b>Lectura en vivo:</b> el portal SAIH no tiene API; se lee con un Chromium controlado por Playwright, solo al pulsar «Actualizar ahora». Si cambia su maquetación, la lectura falla hasta que se ajuste. Sin Playwright, la aplicación trabaja con los datos archivados.</li>
       <li>No sustituye a los avisos oficiales de la CHMS ni de Protección Civil.</li></ul></article>
   </div>`;
 }

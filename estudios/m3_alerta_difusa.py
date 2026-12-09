@@ -8,7 +8,7 @@ Uso: python estudios/m3_alerta_difusa.py [backtest.csv] [--json salida.json]   (
 import json, os, sys
 import numpy as np, pandas as pd
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FICHERO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "backtest_BL.csv"      # backtest del modelo adoptado (con realimentación); backtest_B.csv = sin ella, backtest_A2.csv = C constante
+FICHERO = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "backtest_BLC.csv"     # backtest del modelo adoptado (con realimentación y lluvia prevista corregida); backtest_BL.csv = sin corregir, backtest_B.csv = sin realimentación, backtest_A2.csv = C constante
 b = pd.read_csv(os.path.join(AQUI, "resultados", "horarios", FICHERO), parse_dates=["emision"])
 LEADS = ("obs", "dia1", "dia2", "dia3")
 def trap(x, a, b_, c, d):

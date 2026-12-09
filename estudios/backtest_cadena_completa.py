@@ -2,7 +2,9 @@
 Cada día a las 00:00 (hora local) se simula 48 h hacia delante con: caudal inicial y humedad OBSERVADOS en ese instante, y la lluvia de las 48 h siguientes
 tomada de (a) los pluviómetros (referencia, 'obs'), (b) la mejor estimación del modelo ('dia0'), (c) la previsión emitida 1, 2 o 3 días antes ('dia1'..'dia3').
 Se mide el pico y la hora del pico de cada emisión y los avisos por niveles empíricos (p90, p95, p99 del caudal horario, no oficiales).
-Uso: python estudios/backtest_cadena_completa.py [parametros_horarios.json] [--guardar ruta.csv]   (con un modelo de C constante usa un indicador de lluvia; con el difuso M1 recalcula la salida del sistema difuso para cada lluvia prevista, unos minutos más)"""
+Con --corregir, la lluvia prevista se multiplica por el factor de cada estación (lluvia medida / prevista con 1 día de antelación), calculado SIN el año
+de cada emisión (validación dejando un año fuera); los factores de la aplicación (parametros.json, "correccion_prevision") son los de todos los años.
+Uso: python estudios/backtest_cadena_completa.py [parametros_horarios.json] [--corregir] [--guardar ruta.csv]   (con un modelo de C constante usa un indicador de lluvia; con el difuso M1 recalcula la salida del sistema difuso para cada lluvia prevista, unos minutos más)"""
 import json, os, sys
 import numpy as np, pandas as pd
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,13 +33,31 @@ for tau in ch.TAUS_W:
         W[t] = W[t - 1] * e + pa[t - 1]
     Wf[tau] = W
 cods = ["P018", "M035", "A031"]
+
+
+def factores_prevision(excluir_anio=None, lead="dia1"):
+    """Lluvia medida / lluvia prevista por estación (horas con dato de las dos), sin el año excluir_anio."""
+    X = np.vstack([f[f"{c}_{lead}"].values for c in cods])
+    ok = ~np.isnan(X).any(axis=0) & ~np.isnan(Z).any(axis=0) & (d.index.year != excluir_anio)
+    return Z[:, ok].sum(axis=1) / X[:, ok].sum(axis=1)
+
+
+CORREGIR = "--corregir" in sys.argv
+if CORREGIR:                                     # factor de cada hora: el calculado sin su año
+    K = np.ones((3, n))
+    for anio in sorted(set(d.index.year)):
+        K[:, d.index.year == anio] = factores_prevision(anio)[:, None]
+    print("Lluvia prevista corregida; factores con todos los años:", dict(zip(cods, factores_prevision().round(3))))
+
+
 def escenario(lead):
     if lead == "obs":
         return Z
     if lead == "cero":
         return np.zeros_like(Z), None
     X = np.vstack([f[f"{c}_{lead}"].values for c in cods])
-    return np.where(np.isnan(X), 0.0, X), np.isnan(X).any(axis=0)
+    X = np.where(np.isnan(X), 0.0, X) * (K if CORREGIR else 1.0)
+    return X, np.isnan(X).any(axis=0)
 
 emis = pd.date_range("2024-02-05", "2026-11-23", freq="D")
 idx = np.array([d.index.get_loc(t) + 1 for t in emis])           # primera hora futura = la siguiente a las 00:00

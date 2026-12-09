@@ -11,7 +11,7 @@ La licencia MIT del repositorio cubre **el código**. Los datos de esta carpeta 
 | `Datos.xlsx` | Caudal medio diario y precipitación en la estación A031 (Parada) | 01/09/2016 – 01/10/2026 |
 | `Datos_horarios.xlsx` | Caudal medio horario en A031 y precipitación en A031, M035 y P018 | 01/09/2016 – 01/10/2026 |
 | `datos_horarios.csv` | Serie horaria preparada por `datos_horarios.py` a partir de la anterior, completada con lecturas del SAIH | 01/09/2016 – 27/11/2026 |
-| `saih_lor.csv` | Lecturas en tiempo real del portal SAIH (caudal cada 15 min y lluvia horaria) | 01/10/2026 – 02/12/2026 |
+| `saih_lor.csv` | Lecturas en tiempo real del portal SAIH (caudal cada 15 min y lluvia horaria); `fuentes.py` le añade cada lectura nueva | 01/10/2026 – 09/12/2026 |
 
 Las lecturas en tiempo real (a partir del 01/10/2026) deben tratarse como provisionales.
 

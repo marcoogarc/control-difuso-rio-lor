@@ -52,16 +52,19 @@ PARAMETROS_POR_DEFECTO = {
     "retardos_zonas_h": [6, 3, 1],     # h que tarda en llegar a Parada la escorrentía rápida de cada zona (cabecera, tramo medio, final).
                                        # Prudente: retardos mayores (12/5/1, 18/8/4) ajustan mejor las olas modestas pero retrasan 4-8 h el pico de las crecidas
     "realimentacion": True,            # M1 ve en cada hora el caudal y la tendencia simulados (False: los del inicio, fijos durante el episodio)
+    # La previsión de ICON-EU se queda corta en los tres pluviómetros, sobre todo en la cabecera. Factor = lluvia medida / prevista con 1 día de
+    # antelación (2024-2026); estable entre años. Se aplica a la lluvia prevista antes de simular (estudios/backtest_cadena_completa.py --corregir).
+    "correccion_prevision": {"P018": 1.32, "M035": 1.05, "A031": 1.13},
     # M3 (alerta.py): niveles de SEGUIMIENTO no oficiales = percentiles 90/95/99 del caudal horario de A031, 2016-2026 (datos CHMS, 88.370 h), y el difuso que
-    # pasa del pico previsto / nivel a la probabilidad de cruzarlo. Conjuntos y consecuentes de estudios/m3_alerta_difusa.py (backtest 2024-2026, ICON-EU, con el modelo adoptado).
+    # pasa del pico previsto / nivel a la probabilidad de cruzarlo. Conjuntos y consecuentes de estudios/m3_alerta_difusa.py (backtest 2024-2026, ICON-EU corregida, con el modelo adoptado).
     "alerta_m3": {
         "niveles": [{"nombre": "Seguimiento I", "caudal": 27.0, "percentil": 90},
                     {"nombre": "Seguimiento II", "caudal": 42.0, "percentil": 95},
                     {"nombre": "Seguimiento III", "caudal": 96.0, "percentil": 99}],
         "ventana_corta_h": 48,         # el pico de las primeras 48 h usa los consecuentes de la previsión de ~1 día; el resto del horizonte, los de ~3 días
         "conjuntos": {"lejos": [-1, -0.5, 0.6, 0.85], "cerca": [0.6, 0.9, 0.95, 1.15], "superado": [0.95, 1.2, 99, 100]},   # sobre r = pico previsto / nivel
-        "consecuentes_corto": {"lejos": 0.004, "cerca": 0.199, "superado": 0.852},
-        "consecuentes_largo": {"lejos": 0.006, "cerca": 0.188, "superado": 0.806},
+        "consecuentes_corto": {"lejos": 0.003, "cerca": 0.137, "superado": 0.786},
+        "consecuentes_largo": {"lejos": 0.005, "cerca": 0.135, "superado": 0.756},
         "umbral_posible": 0.10,        # grado desde el que se habla de "posible" (unas 2-5 veces la frecuencia habitual de cruce, 2-5 %)
         "umbral_probable": 0.50,       # "probable": más probable que no
     },
@@ -153,10 +156,15 @@ class ModeloCaudal:
         self.retardos = [int(x) for x in P["retardos_zonas_h"]]
         self.realimentacion = bool(P.get("realimentacion", True))
         self.alerta_cfg = P["alerta_m3"]
+        self.correccion = dict(P.get("correccion_prevision") or {})
         self.hum_tau, self.hum_g0 = P["humedad_tau_d"], P["humedad_g0"]
         self.hum_a_humeda, self.hum_a_seca, self.hum_ancho = P["humedad_a_humeda"], P["humedad_a_seca"], P["humedad_ancho"]
         self.sim, self.variables = construir_sistema_difuso()
         self._cache = {}
+
+    def corregir_prevision(self, prevision, estaciones):
+        """Lluvia prevista (DataFrame, una columna por estación) multiplicada por el factor de cada estación: ICON-EU se queda corto."""
+        return prevision.assign(**{e.nombre: prevision[e.nombre] * self.correccion.get(e.codigo, 1.0) for e in estaciones})
 
     def humedad_acumulada(self, lluvias_dias):
         """W (mm): lluvia de los días anteriores (ayer primero) con peso exp(-edad / humedad_tau_d).
@@ -368,7 +376,7 @@ if __name__ == "__main__":
     try:
         prevision = prevision_lluvia_horaria(ESTACIONES)
         total = sum(e.peso * prevision[e.nombre].sum() for e in ESTACIONES)
-        print(f"\nPrevisión Open-Meteo: {total:.1f} mm sobre la cuenca en {len(prevision)} h "
+        print(f"\nPrevisión Open-Meteo: {total:.1f} mm sobre la cuenca en {len(prevision)} h, antes de corregirla "
               f"(hasta el {prevision.index[-1].tz_convert('Europe/Madrid'):%d/%m %H:%M}). Detalle por día y estación en el informe.")
     except ErrorFuente as exc:
         print(f"\n  [!] {exc}: sin previsión de lluvia.")
@@ -396,7 +404,11 @@ if __name__ == "__main__":
                 print("  [!] Sin previsión de Open-Meteo. Se usa el escenario 1.")
 
         modelo = ModeloCaudal()
-        print("Estado actual de la cuenca:")
+        if op == "5" and prevision is not None:
+            prevision = modelo.corregir_prevision(prevision, ESTACIONES)
+            lluvia_in = lluvia_areal({e.nombre: prevision[e.nombre].values for e in ESTACIONES})
+            zonas_in = np.array([prevision[e.nombre].values for e in ESTACIONES])
+        print("Consultando el SAIH de la CHMS (navegador en segundo plano, alrededor de 1 minuto)...")
         estado = estado_cuenca_chms(DIAS_PREVIOS, tau_humedad_d=modelo.hum_tau)
         if estado and len(estado[2]) == DIAS_PREVIOS:
             q0, q24, dias, t, humedad, historia, obs48 = estado

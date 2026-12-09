@@ -226,7 +226,7 @@ def construir(modelo, estado, prevision, resultado, previas, obs_q):
     filas = [[f"{informe.DIAS_SEMANA[d.weekday()]} {d:%d/%m}" + ("" if tabla.loc[d, "completo"] else " *")] + [informe._f(tabla.loc[d, e.nombre]) for e in ESTACIONES]
              + [f"<b>{informe._f(tabla.loc[d, 'cuenca'])}</b>"] for d in tabla.index]
     partes.append('<section><h2>Lluvia prevista por día (mm)</h2>' + informe._tabla(["Día"] + [f"{e.codigo} {e.nombre}" for e in ESTACIONES] + ["Cuenca"], filas, "num")
-                  + '<p class="nota">* día incompleto. Previsión: Open-Meteo, modelo ICON-EU.</p></section>')
+                  + '<p class="nota">* día incompleto. Previsión: Open-Meteo, modelo ICON-EU, corregida por estación porque se queda corta (factores en parametros.json).</p></section>')
     ver = tabla_verificacion(previas, obs_q)
     partes.append('<section><h2>¿Acertó la previsión?</h2>'
                   + (informe._tabla(["Emitida"] + [f"a +{l} h: previsto / observado (m³/s)" for l in LEADS], ver, "num")
@@ -249,6 +249,7 @@ def ejecutar(abrir=True):
     except ErrorFuente as exc:
         sys.exit(f"[!] {exc}. No se actualiza el panel.")
     modelo = ModeloCaudal()
+    prevision = modelo.corregir_prevision(prevision, ESTACIONES)       # ICON-EU se queda corto: factor por estación (parametros.json)
     estado = estado_cuenca_chms(DIAS_PREVIOS, tau_humedad_d=modelo.hum_tau)
     if not estado or len(estado[2]) != DIAS_PREVIOS:
         sys.exit("[!] No se pudieron leer los datos del SAIH. No se actualiza el panel.")

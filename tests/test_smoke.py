@@ -40,6 +40,16 @@ class ModeloTest(unittest.TestCase):
     def test_cuenca_seca_responde_menos_que_humeda(self):
         self.assertLess(self.pico(TORMENTA, 2, 5), self.pico(TORMENTA, 25, 150))
 
+    def test_lluvia_prevista_corregida_por_estacion(self):
+        import pandas as pd
+        from fuentes import ESTACIONES
+        prevision = pd.DataFrame({e.nombre: np.ones(3) for e in ESTACIONES})
+        corregida = self.m.corregir_prevision(prevision, ESTACIONES)
+        for e in ESTACIONES:
+            self.assertAlmostEqual(corregida[e.nombre].iloc[0], self.m.correccion[e.codigo])
+        self.assertGreater(self.m.correccion["P018"], 1.0)            # ICON-EU se queda corto en la cabecera
+        self.assertEqual(prevision.iloc[0].tolist(), [1.0] * len(ESTACIONES))
+
     def test_sin_lluvia_el_rio_solo_baja(self):
         _, q, _ = self.m.simular([0] * 24, 30, [0] * 5, q_hace_24h=33, humedad_mm=20)
         self.assertTrue(np.all(np.diff(q) <= 1e-9))

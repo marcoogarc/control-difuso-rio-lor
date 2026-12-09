@@ -88,7 +88,7 @@ def mini_hietograma(L, x, y, w, h, lluvia, color):
 
 def nodo_prevista(L, x, y, w, h, F, c, hie_w=150):
     L.tarjeta(x, y, w, h, "datos")
-    cabecera(L, x, y, w, "Lluvia prevista", F, sub="Open-Meteo (ICON-EU), unos 5 días", tipo="datos")
+    cabecera(L, x, y, w, "Lluvia prevista", F, sub="ICON-EU, 5 días, corregida por estación", tipo="datos")
     base = y + h - 16
     L.tramos(x + 22, base, [("Ejemplo: ", 400, L.t["tinta2"]), (f"{num(c.ej['total'], 0)} mm en {EJEMPLO['horas']} h", 600, None)], tam=F["s"])
     mini_hietograma(L, x + w - hie_w - 18, base - 30, hie_w, 30, c.ej["lluvia"][:24], L.t["tinta3"])

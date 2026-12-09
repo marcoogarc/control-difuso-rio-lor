@@ -6,8 +6,9 @@ Cada decisión del modelo tiene detrás un script. Se ejecutan desde la raíz de
 
 | Script | Pregunta que responde |
 |---|---|
-| `backtest_cadena_completa.py` | Con la lluvia que de verdad se había previsto, ¿cuántos cruces de nivel se anticipan? Pásale `parametros.json` para el modelo adoptado |
+| `backtest_cadena_completa.py` | Con la lluvia que de verdad se había previsto, ¿cuántos cruces de nivel se anticipan? Pásale `parametros.json` para el modelo adoptado y `--corregir` para corregir la previsión como la aplicación |
 | `m3_alerta_difusa.py` | ¿Mejora la probabilidad difusa a una regla de corte duro? |
+| `correccion_prevision.py` | ICON-EU se queda corto: ¿mejoran los avisos si la lluvia prevista se corrige por estación? Compara `backtest_BL.csv` y `backtest_BLC.csv` |
 | `evaluar_modelo_en_produccion.py` | ¿Cómo rinde el sistema en uso en la prueba y en la validación cruzada, y frente a cada variante más sencilla? |
 | `realimentacion_con_prevision.py` | ¿Mejora la realimentación los avisos cuando la lluvia es la prevista? Su cabecera dice cómo generar los dos backtests que compara |
 | `backtest_lluvia_prevista.py` | ¿Cuánto se equivoca la previsión de lluvia según la antelación? |

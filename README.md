@@ -37,7 +37,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. Una vez instalado funciona sin conexión ni claves, con los datos archivados del repositorio. Probado con Python 3.12. Opciones: `--puerto 9000` y `--no-abrir`.
+Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. No necesita claves y sin conexión funciona con los datos archivados del repositorio. Para leer el río en vivo, instala además el navegador de Playwright (`python -m playwright install chromium`) y pulsa «Actualizar ahora»: véase [Datos en vivo](#datos-en-vivo). Probado con Python 3.12. Opciones: `--puerto 9000` y `--no-abrir`.
 
 ## La aplicación
 
@@ -97,7 +97,7 @@ G = g_0 + (1-g_0)\cdot\mathrm{clip}\left(\frac{W-a}{\Delta},\;0,\;1\right) \qqua
 **3. M3: ¿va a cruzar el río un nivel de referencia?** El pico previsto tiene un error de ±30 %, así que «pico ≥ nivel» no es una frontera nítida. La razón $r$ = pico previsto / nivel pertenece en cierto grado a *lejos*, *cerca* o *superado*, y de ahí sale una probabilidad calibrada con previsiones pasadas (valores para las primeras 48 h):
 
 ```math
-P(\text{cruzar}) = \frac{\sum_i \mu_i(r)\,c_i}{\sum_i \mu_i(r)} \qquad (c_{lejos};\,c_{cerca};\,c_{superado}) = (0{,}004;\;0{,}199;\;0{,}852)
+P(\text{cruzar}) = \frac{\sum_i \mu_i(r)\,c_i}{\sum_i \mu_i(r)} \qquad (c_{lejos};\,c_{cerca};\,c_{superado}) = (0{,}003;\;0{,}137;\;0{,}786)
 ```
 
 <picture>
@@ -132,26 +132,38 @@ Ajuste con 2016-2022 y prueba con 2023-2026 (168 episodios):
 
 Después de ese ajuste, el modelo de la aplicación se reajustó con los diez años. La validación cruzada por años alternos de la misma estructura da un NSE de 0,88 y un RMSE de 8,1 m³/s.
 
-**Con lluvia prevista un día antes** (1.023 emisiones, 2024-2026), contando solo los días en que el río partía por debajo del nivel:
+**Con lluvia prevista un día antes** (1.023 emisiones, 2024-2026), contando solo los días en que el río partía por debajo del nivel. ICON-EU se queda corto, sobre todo en la cabecera, y el modelo se calibró con la lluvia medida, así que la previsión de cada estación se multiplica por lo medido entre lo previsto (P018 1,32, M035 1,05, A031 1,13; en el backtest, cada año con los factores calculados sin él):
 
-| Nivel | Cruces reales | Anticipados | Falsas alarmas |
-|---|:-:|:-:|:-:|
-| 27 m³/s | 49 | 29 | 12 |
-| 42 m³/s | 26 | 16 | 3 |
-| 96 m³/s | 19 | 8 | 0 |
+| Nivel | Cruces reales | Anticipados | Falsas alarmas | Sin corregir: anticipados y falsas alarmas |
+|---|:-:|:-:|:-:|:-:|
+| 27 m³/s | 49 | 34 | 20 | 29 y 12 |
+| 42 m³/s | 26 | 18 | 7 | 16 y 3 |
+| 96 m³/s | 19 | 12 | 2 | 8 y 0 |
 
-Son cifras del modelo de la aplicación; con parámetros ajustados solo hasta 2022 se anticipan 52 de los 94 cruces, con 18 falsas alarmas. Como probabilidad, el M3 reduce la puntuación de Brier entre un 5 y un 9 % frente a un corte duro (a 1 y 2 días el intervalo del 90 % llega a incluir el cero).
+Son cifras del modelo de la aplicación; con parámetros ajustados solo hasta 2022 se anticipan 65 de los 94 cruces, con 29 falsas alarmas. Corregir la previsión avisa más: acierta más cruces a costa de más falsas alarmas. En probabilidad, corregirla mejora la puntuación de Brier de M3 un 5 % a 1 día y un 2-3 % a 2 y 3 días (las tres diferencias, dentro del intervalo del 90 %; el factor se repite los tres años), y el M3 la reduce entre un 4 y un 11 % frente a un corte duro (a 3 días el intervalo del 90 % llega a incluir el cero).
 
-La realimentación no mejora los avisos cuando la lluvia es la prevista: a 1 día quedan igual y a 2 y 3 días la puntuación de Brier es un 7 % peor que sin ella. La versión anterior daba picos más altos y eso compensaba en parte que la previsión se queda corta.
+Con la previsión sin corregir, la realimentación no mejoraba los avisos: a 2 y 3 días la puntuación de Brier era un 7 % peor que sin ella, porque la versión anterior daba picos más altos y compensaba sin querer que la previsión se queda corta. Con la previsión corregida esa diferencia desaparece (65 cruces anticipados frente a 64, con 29 falsas alarmas frente a 32, y diferencias de Brier dentro del intervalo).
 
 ## Límites
 
 - El error del pico ronda el ±30 %: las crecidas grandes se quedan cortas y con la cuenca muy seca se pasa.
-- Tres pluviómetros para 367 km² (uno de ellos, solo desde junio de 2026: antes de esa fecha hay dos reales y uno imputado), y la previsión de lluvia se queda de media un 19 % corta.
+- Tres pluviómetros para 367 km² (uno de ellos, solo desde junio de 2026: antes de esa fecha hay dos reales y uno imputado), y la previsión de lluvia se queda de media un 19 % corta (un 24 % en la cabecera); la corrección por estación quita el sesgo medio, no el error de cada tormenta.
 - La ventana útil de predicción es de 48 a 72 horas.
 - No se ha detectado efecto de los incendios (factor ×1,05, intervalo del 90 %: 0,88 a 1,27) y la nieve no se puede separar sin temperatura: el agua que el modelo no reproduce en las crecidas de invierno no es lluvia que falte (en ningún episodio sale más agua de la medida), sino agua que la cuenca ya tenía y entrega tarde (deshielo, suelo o acuífero); véase `estudios/estudio_nieve_episodios.py`.
   ![Episodio de febrero de 2024: la lluvia cae primero y el río la entrega después](docs/figuras/nieve-episodio.png)
-- La versión publicada trabaja con datos archivados: la lectura automática del portal SAIH no se incluye.
+- La lectura en vivo depende de la maquetación del portal SAIH, que cambió dos veces en 2026 sin aviso; `fuentes.py` lo detecta y avisa en vez de leer datos equivocados.
+
+## Datos en vivo
+
+El portal SAIH de la CHMS no tiene API: publica el caudal de Parada y la lluvia de los tres pluviómetros en tablas HTML, un valor cada 15 minutos, de las últimas cuatro semanas. `fuentes.py` las lee con un Chromium real controlado por Playwright, porque el portal no responde a clientes sin navegador, y no falsea su identificación. La ventana se abre en una pantalla virtual si hay Xvfb (Linux) o, si no, minimizada. Solo lee al pulsar «Actualizar ahora» o al ejecutar `python fuentes.py`, espera 2 s entre páginas y añade lo leído a `datos/saih_lor.csv`, así que basta con una lectura cada pocas semanas para no perder datos.
+
+```bash
+pip install -r requirements.txt          # incluye playwright y lxml
+python -m playwright install chromium    # el navegador, una sola vez
+python fuentes.py                        # lee las 4 semanas y las añade a datos/saih_lor.csv
+```
+
+Si el portal cambia, la lectura falla con un mensaje y la aplicación sigue con lo archivado. Los datos en tiempo real son provisionales y pertenecen a la CHMS: sus condiciones están en [datos/FUENTES.md](datos/FUENTES.md). La previsión de lluvia (Open-Meteo, modelo ICON-EU) se descarga sin clave.
 
 ## Reproducir
 
@@ -159,8 +171,9 @@ La realimentación no mejora los avisos cuando la lluvia es la prevista: a 1 dí
 python -m unittest discover -s tests -v                        # pruebas (unos 15 s)
 python calibracion_horaria.py --lazo --retardos 6,3,1 --exponente-1   # reajusta el modelo (tarda); no toca parametros.json
 python estudios/evaluar_modelo_en_produccion.py                # las tablas de resultados (unos 2 minutos)
-python estudios/backtest_cadena_completa.py parametros.json    # backtest con lluvia prevista
+python estudios/backtest_cadena_completa.py parametros.json --corregir --guardar resultados/horarios/backtest_BLC.csv   # backtest con lluvia prevista corregida
 python estudios/m3_alerta_difusa.py                            # M3 frente al corte duro
+python estudios/correccion_prevision.py                        # previsión cruda frente a corregida
 python diagramas/generar.py --readme                           # redibuja las figuras (necesita Playwright)
 ```
 

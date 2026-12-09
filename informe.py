@@ -322,7 +322,7 @@ def generar(resultados, modelo, umbrales, prevision=None, estaciones=None, estad
         filas.append(["<b>Total</b>"] + [f"<b>{_f(tabla[e.nombre].sum())}</b>" for e in estaciones] + [f"<b>{_f(tabla['cuenca'].sum())}</b>"])
         partes.insert(1 if estado else 0,
             f'<section><h2>Previsión de lluvia (Open-Meteo, ICON-EU)</h2><p class="nota">{len(prevision)} horas, '
-            f'hasta el {fin:%d/%m a las %H:%M} (hora local). * día incompleto.</p>'
+            f'hasta el {fin:%d/%m a las %H:%M} (hora local), corregida por estación porque ICON-EU se queda corto. * día incompleto.</p>'
             + (_grafica(fig_prevision(tabla, estaciones), n) if tabla["cuenca"].sum() > 0
                else '<p class="aviso">No se prevé lluvia en ninguna de las tres estaciones en todo el horizonte.</p>')
             + _tabla(["Día"] + [f"{e.codigo} {e.nombre}" for e in estaciones] + ["Cuenca"], filas, "num") + "</section>")

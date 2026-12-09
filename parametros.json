@@ -190,6 +190,12 @@
     3,
     1
   ],
+  "correccion_prevision": {
+    "P018": 1.32,
+    "M035": 1.05,
+    "A031": 1.13
+  },
+  "correccion_prevision_nota": "Lluvia medida / lluvia prevista por ICON-EU con 1 día de antelación, 2024-2026 (por años: P018 1,24-1,43, M035 0,99-1,12, A031 1,06-1,19). Se aplica a la previsión antes de simular. Validación dejando un año fuera: estudios/correccion_prevision.py",
   "alerta_m3": {
     "niveles": [
       {
@@ -230,14 +236,14 @@
       ]
     },
     "consecuentes_corto": {
-      "lejos": 0.004,
-      "cerca": 0.199,
-      "superado": 0.852
+      "lejos": 0.003,
+      "cerca": 0.137,
+      "superado": 0.786
     },
     "consecuentes_largo": {
-      "lejos": 0.006,
-      "cerca": 0.188,
-      "superado": 0.806
+      "lejos": 0.005,
+      "cerca": 0.135,
+      "superado": 0.756
     },
     "umbral_posible": 0.1,
     "umbral_probable": 0.5

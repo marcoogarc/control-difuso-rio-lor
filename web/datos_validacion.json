@@ -1,5 +1,5 @@
 {
- "intro": "Las cifras salen de los scripts de <code>calibracion_horaria.py</code> y <code>estudios/</code> (cada tabla indica el suyo). Validación con datos horarios 2023-2026 (168 episodios de al menos 5 mm de lluvia areal), con los modelos ajustados solo con 2016-2022, salvo que se diga otra cosa. Se muestran también los resultados que no favorecen al sistema. <b>Desde el 9-dic-2026 el sistema en uso es el difuso M1 con realimentación y compuerta de humedad</b>, ajustado con los 448 episodios.",
+ "intro": "Las cifras salen de los scripts de <code>calibracion_horaria.py</code> y <code>estudios/</code> (cada tabla indica el suyo). Validación con datos horarios 2023-2026 (168 episodios de al menos 5 mm de lluvia areal), con los modelos ajustados solo con 2016-2022, salvo que se diga otra cosa. Se muestran también los resultados que no favorecen al sistema. <b>Desde el 9-dic-2026 el sistema en uso es el difuso M1 con realimentación y compuerta de humedad</b>, ajustado con los 448 episodios, y la lluvia prevista se corrige por estación antes de simular (sección 3).",
  "secciones": [
   {
    "titulo": "1 · Estudio de ablación: qué aporta cada pieza",
@@ -192,13 +192,14 @@
   },
   {
    "titulo": "3 · Backtest con previsión real de lluvia (1.023 emisiones diarias, 2024-2026)",
-   "texto": "Cada día a las 00:00 se simula con el sistema en uso, el caudal y la humedad observados y la lluvia que el modelo ICON-EU había previsto 1 o 3 días antes (Open-Meteo, previous-runs), y se mira si el río cruza cada nivel en las 48 h siguientes. Solo cuentan las emisiones en que el río parte por debajo del nivel; las demás se aciertan por inercia. Cada celda: aciertos / falsas alarmas · CSI.",
+   "texto": "Cada día a las 00:00 se simula con el sistema en uso, el caudal y la humedad observados y la lluvia que el modelo ICON-EU había previsto 1 o 3 días antes (Open-Meteo, previous-runs), corregida por estación como en la aplicación, y se mira si el río cruza cada nivel en las 48 h siguientes. Los factores de cada año se calculan sin ese año, para que el backtest no use lo que mide. Solo cuentan las emisiones en que el río parte por debajo del nivel; las demás se aciertan por inercia. Cada celda: aciertos / falsas alarmas · CSI.",
    "tablas": [
     {
      "cab": [
       "Nivel (cruces reales)",
       "Con la lluvia observada",
       "Previsión a 1 día",
+      "A 1 día, sin corregir",
       "Previsión a 3 días",
       "Sin lluvia (solo recesión)"
      ],
@@ -206,26 +207,62 @@
       [
        "27 m³/s (49)",
        "36 / 12 · 0,59",
+       "34 / 20 · 0,49",
        "29 / 12 · 0,48",
-       "25 / 14 · 0,40",
+       "27 / 19 · 0,40",
        "3 / 0 · 0,06"
       ],
       [
        "42 m³/s (26)",
        "22 / 4 · 0,73",
+       "18 / 7 · 0,55",
        "16 / 3 · 0,55",
-       "16 / 4 · 0,53",
+       "19 / 6 · 0,59",
        "1 / 0 · 0,04"
       ],
       [
        "96 m³/s (19)",
        "11 / 0 · 0,58",
+       "12 / 2 · 0,57",
        "8 / 0 · 0,42",
-       "10 / 0 · 0,53",
+       "14 / 0 · 0,74",
        "0 / 0 · 0,00"
       ]
      ],
-     "nota": "CSI = aciertos / (aciertos + fallos + falsas alarmas). Fuente: <code>estudios/backtest_cadena_completa.py</code>."
+     "nota": "CSI = aciertos / (aciertos + fallos + falsas alarmas). Corrección: la lluvia prevista de cada estación se multiplica por la lluvia medida / prevista con 1 día de antelación (2024-2026: P018 1,32, M035 1,05, A031 1,13). Fuente: <code>estudios/backtest_cadena_completa.py --corregir</code>."
+    },
+    {
+     "cab": [
+      "Previsión usada",
+      "Brier de M3, sin corregir",
+      "Brier de M3, corregida",
+      "Cambio",
+      "IC 90 % de la diferencia"
+     ],
+     "filas": [
+      [
+       "Prevista 1 día antes",
+       "0,0173",
+       "0,0164",
+       "−5,2 %",
+       "[−0,0020; +0,0000]"
+      ],
+      [
+       "Prevista 2 días antes",
+       "0,0198",
+       "0,0192",
+       "−2,8 %",
+       "[−0,0016; +0,0005]"
+      ],
+      [
+       "Prevista 3 días antes",
+       "0,0187",
+       "0,0183",
+       "−2,1 %",
+       "[−0,0013; +0,0005]"
+      ]
+     ],
+     "nota": "Factor por estación y año, calculado sin ese año: P018 de 1,24 a 1,43, M035 de 0,99 a 1,12 y A031 de 1,06 a 1,19. Consecuentes de M3 ajustados dejando el año fuera; el intervalo remuestrea meses enteros. Fuente: <code>estudios/correccion_prevision.py</code>."
     },
     {
      "cab": [
@@ -272,15 +309,15 @@
        "46"
       ]
      ],
-     "nota": "Fuente: <code>estudios/backtest_lluvia_prevista.py</code>. Open-Meteo no guarda previsiones de +6 o +12 h; para esos plazos solo sirve el registro de este panel."
+     "nota": "Previsión sin corregir; lluvia areal aproximada con P018 y A031, 2024-02 a 2026-09. Fuente: <code>estudios/backtest_lluvia_prevista.py</code>. Open-Meteo no guarda previsiones de +6 o +12 h; para esos plazos solo sirve el registro de este panel."
     }
    ],
-   "conclusion": "Con la previsión a 1-3 días el sistema anticipa entre el 40 y el 60 % de los cruces de los niveles de 42 y 96 m³/s, con muy pocas falsas alarmas; el CSI es entre 5 y 20 puntos menor que con la lluvia observada. La previsión de lluvia infravalora ~19 % de media y a 4 días ya no sirve: la ventana útil de aviso es de 48-72 h. Frente a la versión sin realimentación (las dos ajustadas solo hasta 2022), la actual da muchas menos falsas alarmas con la lluvia observada (17 frente a 27, con casi los mismos aciertos), pero con la lluvia prevista la anterior avisaba más y acertaba más cruces (58 frente a 52 a un día, con 22 falsas alarmas frente a 18).",
-   "fuente": "estudios/backtest_cadena_completa.py, estudios/backtest_lluvia_prevista.py, estudios/realimentacion_con_prevision.py"
+   "conclusion": "Con la previsión a 1-3 días corregida, el sistema anticipa entre el 63 y el 74 % de los cruces de los niveles de 42 y 96 m³/s, con pocas falsas alarmas (de 0 a 7). ICON-EU se queda corto frente a los pluviómetros, sobre todo en la cabecera, y el modelo se calibró con la lluvia medida: le llegaba una lluvia más seca que aquella con la que aprendió. Corregirlo mejora la probabilidad de M3 un 5 % a 1 día y un 2-3 % a 2 y 3 días (dentro del intervalo, pero el sesgo se repite los tres años) y deja el hidrograma con previsión casi como con la lluvia observada (razón de pico 1,06 frente a 1,09). A cambio, avisa más: a 1 día anticipa 64 cruces de 94 en vez de 53, con 29 falsas alarmas en vez de 15. A 96 m³/s acierta incluso más que con la lluvia observada, porque el exceso de la previsión compensa que el modelo se queda corto en las grandes crecidas de invierno; con 19 cruces no hay que darle peso. A 4 días la previsión ya no sirve: la ventana útil de aviso es de 48-72 h. Frente a la versión sin realimentación (las dos ajustadas solo hasta 2022), la actual da muchas menos falsas alarmas con la lluvia observada (17 frente a 27, con casi los mismos aciertos). Con la previsión sin corregir, la anterior acertaba más cruces porque avisaba más (58 frente a 52 a un día) y compensaba sin querer el sesgo seco; con la previsión corregida quedan a la par (65 frente a 64, con 29 falsas alarmas frente a 32).",
+   "fuente": "estudios/backtest_cadena_completa.py, estudios/correccion_prevision.py, estudios/backtest_lluvia_prevista.py, estudios/realimentacion_con_prevision.py"
   },
   {
    "titulo": "4 · M3: ¿mejora el difuso a una regla de corte duro?",
-   "texto": "Entrada: pico previsto / nivel. Salida: probabilidad de que el río cruce el nivel. Se compara con la regla «aviso solo si el pico previsto ≥ nivel», con probabilidades calibradas igual, mediante la puntuación de Brier (menor es mejor) y validación dejando un año fuera. Tres niveles reunidos: 2.900 casos, 94 cruces.",
+   "texto": "Entrada: pico previsto / nivel. Salida: probabilidad de que el río cruce el nivel. Se compara con la regla «aviso solo si el pico previsto ≥ nivel», con probabilidades calibradas igual, mediante la puntuación de Brier (menor es mejor) y validación dejando un año fuera. Lluvia prevista corregida, como en la aplicación. Tres niveles reunidos: 2.900 casos, 94 cruces.",
    "tablas": [
     {
      "cab": [
@@ -303,26 +340,26 @@
       [
        "Prevista 1 día antes",
        "0,0315",
-       "0,0183",
-       "0,0173",
-       "+5,5 %",
-       "[−0,0022; +0,0001]"
+       "0,0175",
+       "0,0164",
+       "+6,6 %",
+       "[−0,0023; −0,0001]"
       ],
       [
        "Prevista 2 días antes",
        "0,0315",
-       "0,0209",
-       "0,0198",
-       "+5,5 %",
-       "[−0,0024; +0,0000]"
+       "0,0215",
+       "0,0192",
+       "+10,5 %",
+       "[−0,0035; −0,0010]"
       ],
       [
        "Prevista 3 días antes",
        "0,0315",
-       "0,0205",
-       "0,0187",
-       "+8,6 %",
-       "[−0,0030; −0,0006]"
+       "0,0191",
+       "0,0183",
+       "+4,2 %",
+       "[−0,0018; +0,0002]"
       ]
      ],
      "nota": "Fuente: <code>estudios/m3_alerta_difusa.py</code>."
@@ -337,39 +374,39 @@
      "filas": [
       [
        "menos de 0,6",
-       "2.559",
-       "0,4 %",
-       "0,4 %"
+       "2.530",
+       "0,3 %",
+       "0,3 %"
       ],
       [
        "0,6 a 0,8",
-       "174",
-       "6,3 %",
-       "7,1 %"
+       "175",
+       "5,7 %",
+       "4,8 %"
       ],
       [
        "0,8 a 1,0",
-       "99",
-       "20,2 %",
-       "20,2 %"
+       "102",
+       "12,7 %",
+       "14,9 %"
       ],
       [
        "1,0 a 1,25",
-       "35",
-       "68,6 %",
-       "65,5 %"
+       "46",
+       "56,5 %",
+       "56,2 %"
       ],
       [
        "más de 1,25",
-       "33",
-       "87,9 %",
-       "85,2 %"
+       "47",
+       "80,9 %",
+       "78,6 %"
       ]
      ],
-     "nota": "Calibración: el grado que da el sistema coincide con la frecuencia real en cada tramo."
+     "nota": "Calibración: el grado que da el sistema se aleja de la frecuencia real 2 puntos como mucho en cada tramo (previsión de 1 día, consecuentes ajustados con todos los años)."
     }
    ],
-   "conclusion": "La mejora sobre el corte duro es de un 5 % con la previsión a 1-2 días (el intervalo llega al cero, así que no es concluyente) y de un 9 % a 3 días. Lo principal es que el difuso da una probabilidad graduada y calibrada, útil para decidir y comunicar. No mejora la discriminación de forma apreciable: añadir tendencia, humedad o lluvia prevista casi no cambia el AUC. Con solo 94 cruces reales hay que leerlo con cautela.",
+   "conclusion": "La mejora sobre el corte duro es de un 7 % con la previsión a 1 día y de un 11 % a 2 días, con el intervalo por debajo de cero, y de un 4 % a 3 días (no concluyente). Lo principal es que el difuso da una probabilidad graduada y calibrada, útil para decidir y comunicar. No mejora la discriminación de forma apreciable: añadir tendencia, humedad o lluvia prevista casi no cambia el AUC. Con solo 94 cruces reales hay que leerlo con cautela.",
    "fuente": "estudios/m3_alerta_difusa.py (backtest con el sistema en uso), estudios/informacion_para_alerta.py"
   },
   {
