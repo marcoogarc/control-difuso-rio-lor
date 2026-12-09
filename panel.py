@@ -121,6 +121,18 @@ def verificacion_m3(obs_q, ventana=48):
     return filas, n_total
 
 
+def pendientes_m3(obs_q, ventana=48):
+    """(emisiones guardadas aún sin comprobar, fecha desde la que la primera se podrá comprobar o None)."""
+    if not os.path.exists(REGISTRO_M3):
+        return 0, None
+    reg = pd.read_csv(REGISTRO_M3, parse_dates=["emitida"])
+    emitidas = sorted(reg[reg.ya_superado == 0].emitida.unique())
+    ultimo = obs_q.dropna().index.max()
+    fines = [pd.Timestamp(e) + pd.Timedelta(hours=ventana) for e in emitidas]
+    pend = [f for f in fines if pd.isna(ultimo) or f > ultimo]
+    return len(pend), (min(pend) if pend else None)
+
+
 def cargar_previas(hasta, horas=HORAS_VISTA):
     """[(emitida, DataFrame indexado por fecha)] de las últimas `horas` antes de `hasta`, de la más antigua a la más reciente."""
     salida = []

@@ -199,7 +199,8 @@ function pintaAhora(e) {
   $("ahora-verif").innerHTML = (v.filas.length
     ? `<div class="tabla-vista"><table><thead><tr><th>Nivel</th><th>Probabilidad dada</th><th class="n">Emisiones</th><th class="n">El río lo cruzó</th><th class="n">Frecuencia real</th><th class="n">Prob. media dada</th></tr></thead><tbody>${v.filas.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td></tr>`).join("")}</tbody></table></div>`
     : '<p class="vacio">Aún no hay emisiones con 48 h de recorrido para comprobarlas. Cada actualización guarda sus probabilidades (como mucho una por hora) y esta tabla se irá llenando.</p>')
-    + `<p class="nota">Compara, para las emisiones de hace más de 48 h, la probabilidad que se dio con la frecuencia con que el río cruzó el nivel. Las emisiones consecutivas se solapan: ${v.n} filas no son ${v.n} casos independientes.</p>`;
+    + (v.pendientes ? `<p class="nota"><b>Pendientes de comprobar: ${v.pendientes}</b> ${v.pendientes === 1 ? "emisión guardada" : "emisiones guardadas"}, aún sin 48 h de recorrido; la primera se podrá comprobar desde el ${v.desde.slice(8, 10)}/${v.desde.slice(5, 7)} a las ${v.desde.slice(11)}.</p>` : "")
+    + `<p class="nota">Compara, para las emisiones de hace más de 48 h, la probabilidad que se dio con la frecuencia con que el río cruzó el nivel. Las emisiones consecutivas se solapan: ${v.n} filas no son ${v.n} casos independientes. Solo se guarda una emisión cuando se actualiza (como mucho una por hora): si no se abre la aplicación, no se guarda ninguna.</p>`;
 }
 
 /* ---------------------------------------------------------------- difuso: definición común a las pestañas 2 y 3 */

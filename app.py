@@ -192,6 +192,7 @@ def estado_actual():
     with CERROJO:
         m3 = AlertaDifusa(MODELO.alerta_cfg).evaluar(prev.q.values, q0, list(prev.fecha))
     v3, n3 = panel.verificacion_m3(obs_q)
+    n_pend, desde_pend = panel.pendientes_m3(obs_q)
     i = int(np.argmax(prev.q.values))
     superados = [nom for nom, (v, _) in UMBRALES.items() if prev.q.max() >= v]
     return limpio(dict(hay=True, en_vivo=getattr(fuentes, "LECTURA_EN_VIVO", True), emitida=emitida, ultimo_dato=ultimo, q0=q0, q24=q24, antiguedad_h=(datetime.now() - emitida).total_seconds() / 3600,
@@ -200,7 +201,7 @@ def estado_actual():
                        anteriores=[dict(emitida=e, fecha=list(p.index), q=p.q.values) for e, p in previas if len(p)],
                        pico=dict(q=prev.q.values[i], cuando=prev.fecha.iloc[i]), lluvia_total=prev.lluvia.sum(),
                        m3=m3, aviso_chms=superados[-1] if superados else None, umbrales_chms={n: v for n, (v, _) in UMBRALES.items()},
-                       verificacion=dict(filas=v3, n=n3), refresco=REFRESCO))
+                       verificacion=dict(filas=v3, n=n3, pendientes=n_pend, desde=desde_pend), refresco=REFRESCO))
 
 
 def refrescar():
