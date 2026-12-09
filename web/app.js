@@ -348,10 +348,17 @@ function pintaSim(r) {
   $("ins-resumen").innerHTML = `En esa hora llueven <b>${f(ins.valores.lluvia, 2)} mm/h</b> en la zona ${ins.zona}; la lluvia previa (72 h) vale <b>${f(ins.valores.previa)} mm</b>, y el río va por <b>${f(ins.valores.caudal)} m³/s</b> (lo que el propio modelo acaba de simular) con un cambio del <b>${f(ins.valores.tendencia, 0)} %</b> en 24 h. Se activan ${ins.n_reglas_activas} de las 81 reglas.`;
   graficosEntrada("ins-grid", "ins-", ins.valores, ins.pertenencias);
   graficoSalida("g-salida", ins.agregada, ins.C_difuso);
+  // reglas: cada condición con su grado de pertenencia; la activación de la regla es el mínimo de los cuatro (el eslabón más débil, resaltado)
+  const VARS = [["caudal", "caudal"], ["previa", "lluvia previa"], ["lluvia", "intensidad"], ["tendencia", "tendencia"]];
   const maxF = Math.max(0.001, ...ins.reglas.map((x) => x.fuerza));
-  $("ins-reglas").innerHTML = `<div class="tabla-vista"><table><thead><tr><th>SI caudal · lluvia previa · intensidad · tendencia</th><th style="white-space:nowrap">ENTONCES C</th><th class="n" style="white-space:nowrap">Fuerza</th></tr></thead><tbody>` +
-    ins.reglas.slice(0, 8).map((x) => `<tr><td>${nom(x.caudal)} · ${nom(x.previa)} · ${nom(x.lluvia)} · ${nom(x.tendencia)}</td><td>${nom(x.nivel)}</td><td class="n" style="white-space:nowrap"><span class="barra-regla" style="width:${Math.round(60 * x.fuerza / maxF)}px"></span> ${f(x.fuerza, 2)}</td></tr>`).join("") + "</tbody></table></div>" +
-    `<p class="nota">Mamdani: la fuerza de cada regla es el mínimo de sus cuatro pertenencias (Y); las reglas con el mismo consecuente se unen con el máximo y la salida se defuzzifica por centroide.</p>`;
+  const filaRegla = (x) => {
+    const g = VARS.map(([v]) => ins.pertenencias[v][x[v]]), mn = Math.min(...g);
+    return "<tr>" + VARS.map(([v], i) => `<td class="${g[i] - mn < 1e-9 ? "debil" : "mu"}">${nom(x[v])} <span class="gr">${f(g[i], 2)}</span></td>`).join("") +
+      `<td>${nom(x.nivel)}</td><td class="n"><span class="barra-regla" style="width:${Math.round(38 * x.fuerza / maxF)}px"></span> ${f(x.fuerza, 2)}</td></tr>`;
+  };
+  $("ins-reglas").innerHTML = `<div class="tabla-vista"><table class="reglas"><thead><tr><th>SI caudal</th><th>y lluvia previa</th><th>y intensidad</th><th>y tendencia</th><th>ENTONCES C</th><th class="n">Activación</th></tr></thead><tbody>` +
+    ins.reglas.slice(0, 8).map(filaRegla).join("") + "</tbody></table></div>" +
+    `<p class="nota">Cada condición lleva su grado de pertenencia, de 0 a 1 (un mismo valor puede ser a la vez «medio» y «alto»). La regla se activa con el <b>mínimo</b> de los cuatro (Mamdani, conector Y): el eslabón más débil, resaltado. Las reglas con el mismo consecuente se unen con el máximo y la salida se defuzzifica por centroide.</p>`;
   $("ins-cadena").innerHTML = `C del difuso <b>${f(ins.C_difuso, 3)}</b> × escala de calibración <b>${f(ins.escala_c, 3)}</b> × compuerta de humedad <b>${f(ins.G, 3)}</b> (W = ${f(ins.humedad, 0)} mm) = <b>C = ${f(ins.C_final, 3)}</b>. ` +
     `Es decir, el ${pct(ins.C_final, 1)} de esa lluvia llega rápido al río; el resto se infiltra y alimenta el caudal base.`;
 }
