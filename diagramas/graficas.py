@@ -98,7 +98,7 @@ def panel_conjuntos(c, L, x, y, w, h, k, letra, tam_marcas):
     textos = [("+" if v > 0 and indice == 3 else "") + num(v) for v in marcas]
     e.marcas_x(marcas, tam=tam_marcas, textos=textos)
     if indice < 4:      # el eje está recortado: se dice hasta dónde llega el universo
-        L.texto(x + w, y, f"universo {universo}", tam=tam_marcas - 2, color=L.t["tinta2"], ancla="end")
+        L.texto(x + w, y, f"universo {universo} · eje recortado", tam=tam_marcas - 2, color=L.t["tinta2"], ancla="end")
 
 
 def conjuntos(c, tema="claro", movil=False):
@@ -372,7 +372,7 @@ def mapa(c, tema="claro"):
     L.texto(xl + 28, y, "pluviómetro del SAIH", tam=16)
     y += 34
     L.rect(xl, y - 14, 18, 18, fill=t["tinte_datos"], stroke=t["tinta"], sw=2.2, r=4)
-    L.texto(xl + 28, y, f"cuenca en Parada, {num(d['area_km2'], 0)} km²", tam=16)
+    L.texto(xl + 28, y, f"cuenca en Parada, {num(c.m.area, 0)} km²", tam=16)
     for k, texto in enumerate(("Contorno: Mghydro", "Incendios: Copernicus EFFIS", "Estaciones: SAIH (CHMS)")):
         L.texto(xl, oy + H - 44 + k * 20, texto, tam=14, color=gris)
     L.alto = int(oy + H + 34)

@@ -167,7 +167,7 @@ def fig_prevision(tabla, estaciones):
 def fig_pertenencia(variables, marcas):
     """Conjuntos de cada variable de M1, con el nombre sobre cada curva y el valor actual marcado."""
     unidades = ["mm/h", "mm ponderados (72 h)", "m³/s", "% de cambio en 24 h", "coeficiente de escorrentía"]
-    titulos = {"lluvia": "Intensidad de lluvia", "previa": "Humedad previa", "caudal": "Caudal previo",
+    titulos = {"lluvia": "Intensidad de lluvia", "previa": "Lluvia previa", "caudal": "Caudal previo",
                "tendencia": "Tendencia del caudal", "C": "Salida: C"}
     fig = make_subplots(rows=2, cols=3, subplot_titles=[titulos[v.label] for v in variables],
                         horizontal_spacing=0.07, vertical_spacing=0.2)
@@ -342,7 +342,7 @@ def generar(resultados, modelo, umbrales, prevision=None, estaciones=None, estad
         ["recesión a", f"{modelo.recesion_a:.2e}".replace(".", ","), "ley de vaciado del río, −dQ/dt = a·Q<sup>b</sup>"],
         ["recesión b", _f(modelo.recesion_b, 3), "exponente de esa ley"],
         ["K rápido", f"{_f(modelo.k_rapido, 1)} h", "embalses del camino rápido"],
-        ["τ lluvia previa", f"{_f(modelo.tau, 0)} h", "memoria de la entrada «humedad previa» de M1"],
+        ["τ lluvia previa", f"{_f(modelo.tau, 0)} h", "memoria de la entrada «lluvia previa» de M1"],
         ["Área", f"{_f(modelo.area, 2)} km²", "cuenca en Parada"],
         ["Compuerta: memoria", f"{_f(modelo.hum_tau, 0)} días", "de la humedad acumulada"],
         ["Compuerta: umbral", f"{_f(modelo.hum_a_humeda, 0)} / {_f(modelo.hum_a_seca, 0)} mm", "humedad desde la que se abre, con el río no bajo / bajo"],

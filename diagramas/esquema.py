@@ -213,7 +213,7 @@ def nodo_compuerta(L, x, y, w, h, F, c):
 def nodo_efectivo(L, x, y, w, h, F, c, apilado=False):
     L.tarjeta(x, y, w, h, "fisico", relleno=L.t["tinte_fisico"])
     ej, m = c.ej, c.m
-    factores = [("escala", num(m.escala_c, 2)), ("C", num(ej["CM1"], 2)), ("G", num(ej["G"], 2))]
+    factores = [("escala", num(m.escala_c, 3)), ("C", num(ej["CM1"], 2)), ("G", num(ej["G"], 2))]
     gris = L.t["tinta2"]
     if apilado:
         L.texto(x + 22, y + F["t"] + 11, "Coeficiente efectivo", tam=F["t"], peso=700)

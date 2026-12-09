@@ -111,7 +111,7 @@ Los niveles de 27, 42 y 96 m³/s son los percentiles 90, 95 y 99 del caudal hora
 
 ### La hidrología y el ajuste
 
-- La cuenca (367 km²) se divide en tres zonas con un pluviómetro cada una; su agua tarda 6, 3 y 1 horas en llegar a Parada.
+- La cuenca (367 km²) se divide en tres zonas con un pluviómetro cada una; su agua tarda 6, 3 y 1 horas en llegar a Parada. El del tramo medio (Folgoso do Courel) solo existe desde junio de 2026: antes, su lluvia se toma como la media de los otros dos.
 - Camino rápido: dos embalses lineales en serie. Camino lento: lo que se infiltra alimenta un embalse no lineal cuya ley de vaciado, $-dQ/dt = aQ^b$, se ajustó a 237 recesiones observadas.
 - Ocho parámetros con significado físico se ajustan por evolución diferencial sobre 448 episodios de lluvia. No es aprendizaje automático: la estructura es fija y solo se optimizan esos números.
 
@@ -147,7 +147,7 @@ La realimentación no mejora los avisos cuando la lluvia es la prevista: a 1 dí
 ## Límites
 
 - El error del pico ronda el ±30 %: las crecidas grandes se quedan cortas y con la cuenca muy seca se pasa.
-- Tres pluviómetros para 367 km², y la previsión de lluvia se queda de media un 19 % corta.
+- Tres pluviómetros para 367 km² (uno de ellos, solo desde junio de 2026: antes de esa fecha hay dos reales y uno imputado), y la previsión de lluvia se queda de media un 19 % corta.
 - La ventana útil de predicción es de 48 a 72 horas.
 - No se ha detectado efecto de los incendios (factor ×1,05, intervalo del 90 %: 0,88 a 1,27) ni indicios claros de nieve.
 - La versión publicada trabaja con datos archivados: la lectura automática del portal SAIH no se incluye.

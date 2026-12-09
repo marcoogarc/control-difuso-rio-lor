@@ -38,7 +38,7 @@ const FUENTE = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const EJE = (extra = {}) => Object.assign({ gridcolor: tok("--rejilla"), gridwidth: 1, zeroline: false, linecolor: tok("--eje"), tickfont: { color: tok("--tenue"), size: 11 }, ticks: "", automargin: true }, extra);
 const TITULO = (t) => ({ text: t, font: { size: 11, color: tok("--tenue") }, standoff: 6 });
 function base(extra = {}) {
-  return Object.assign({ margin: { l: 52, r: 18, t: 28, b: 56 }, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { family: FUENTE, color: tok("--tinta2"), size: 12 },
+  return Object.assign({ separators: ",.", margin: { l: 52, r: 18, t: 28, b: 56 }, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", font: { family: FUENTE, color: tok("--tinta2"), size: 12 },
     legend: { orientation: "h", x: 0, y: -0.2, font: { color: tok("--tinta2"), size: 12 } }, hovermode: "x unified",
     hoverlabel: { bgcolor: tok("--superficie"), bordercolor: tok("--eje"), font: { color: tok("--tinta"), family: FUENTE, size: 12 } } }, extra);
 }
@@ -76,7 +76,7 @@ function lineasNiveles(m3, umbrales, pico) {
   const shapes = [], ann = [], gris = tok("--tinta2");
   (m3 ? m3.niveles : []).forEach((e) => { if (pico >= 0.5 * e.caudal || e.ya_superado) {
     shapes.push({ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: e.caudal, y1: e.caudal, line: { color: gris, width: 1, dash: "dot" } });
-    ann.push({ xref: "paper", yref: "y", x: 0.002, y: e.caudal, text: `${e.nombre} · ${f(e.caudal, 0)} m³/s (no oficial)`, showarrow: false, xanchor: "left", yanchor: "bottom", font: { size: 10.5, color: gris } }); } });
+    ann.push({ xref: "paper", yref: "y", x: 0.002, y: e.caudal, text: `${e.nombre} · ${f(e.caudal, 0)} m³/s (no oficial)`, showarrow: false, xanchor: "left", yanchor: "bottom", bgcolor: tok("--superficie") + "D9", borderpad: 1, font: { size: 10.5, color: gris } }); } });
   const techo = Math.max(pico, ...Object.values(umbrales || {}).filter((v) => pico >= 0.5 * v));
   let previo = Infinity;
   for (let i = ann.length - 1; i >= 0; i--) { if (previo - ann[i].y < 0.08 * techo) ann.splice(i, 1); else previo = ann[i].y; }
@@ -207,7 +207,7 @@ let DEF = null;
 async function definicion() { if (!DEF) DEF = await api("/api/difuso"); return DEF; }
 const COLT = () => [col.s1(), col.s3(), col.s2()];                    // términos ordenados: azul (bajo), aqua (medio), naranja (alto)
 const RAMPA = () => [tok("--sec1"), tok("--sec2"), tok("--sec3"), tok("--sec4")];   // niveles ordenados de C: una sola rampa azul
-const TIT = { lluvia: "Intensidad de lluvia", previa: "Humedad previa (72 h)", caudal: "Caudal previo", tendencia: "Tendencia del caudal" };
+const TIT = { lluvia: "Intensidad de lluvia", previa: "Lluvia previa (72 h)", caudal: "Caudal previo", tendencia: "Tendencia del caudal" };
 function pertenencia(id, nombre, valor, mu) {
   const d = DEF.entradas[nombre], cc = COLT(), terminos = Object.keys(d.terminos), trazas = [];
   terminos.forEach((t, i) => trazas.push({ x: d.x, y: d.terminos[t], mode: "lines", name: nom(t), line: { color: cc[i], width: 2 }, hovertemplate: nom(t) + " %{y:.2f}" }));
@@ -345,14 +345,14 @@ function pintaSim(r) {
   $("sim-m3").innerHTML = tablaM3(r.m3);
   // inspector
   const hs = $("hora"); hs.max = n - 1; hs.value = ins.hora; rellena(hs); $("hora-v").textContent = `${ins.hora} h (zona: ${ins.zona})`;
-  $("ins-resumen").innerHTML = `En esa hora llueven <b>${f(ins.valores.lluvia, 2)} mm/h</b> en la zona ${ins.zona}; la humedad previa (72 h) vale <b>${f(ins.valores.previa)} mm</b>, y el río va por <b>${f(ins.valores.caudal)} m³/s</b> (lo que el propio modelo acaba de simular) con un cambio del <b>${f(ins.valores.tendencia, 0)} %</b> en 24 h. Se activan ${ins.n_reglas_activas} de las 81 reglas.`;
+  $("ins-resumen").innerHTML = `En esa hora llueven <b>${f(ins.valores.lluvia, 2)} mm/h</b> en la zona ${ins.zona}; la lluvia previa (72 h) vale <b>${f(ins.valores.previa)} mm</b>, y el río va por <b>${f(ins.valores.caudal)} m³/s</b> (lo que el propio modelo acaba de simular) con un cambio del <b>${f(ins.valores.tendencia, 0)} %</b> en 24 h. Se activan ${ins.n_reglas_activas} de las 81 reglas.`;
   graficosEntrada("ins-grid", "ins-", ins.valores, ins.pertenencias);
   graficoSalida("g-salida", ins.agregada, ins.C_difuso);
   const maxF = Math.max(0.001, ...ins.reglas.map((x) => x.fuerza));
-  $("ins-reglas").innerHTML = `<div class="tabla-vista"><table><thead><tr><th>SI caudal · humedad · lluvia · tendencia</th><th>ENTONCES C</th><th class="n">Fuerza</th></tr></thead><tbody>` +
-    ins.reglas.slice(0, 8).map((x) => `<tr><td>${nom(x.caudal)} · ${nom(x.previa)} · ${nom(x.lluvia)} · ${nom(x.tendencia)}</td><td>${nom(x.nivel)}</td><td class="n"><span class="barra-regla" style="width:${Math.round(60 * x.fuerza / maxF)}px"></span> ${f(x.fuerza, 2)}</td></tr>`).join("") + "</tbody></table></div>" +
+  $("ins-reglas").innerHTML = `<div class="tabla-vista"><table><thead><tr><th>SI caudal · lluvia previa · intensidad · tendencia</th><th style="white-space:nowrap">ENTONCES C</th><th class="n" style="white-space:nowrap">Fuerza</th></tr></thead><tbody>` +
+    ins.reglas.slice(0, 8).map((x) => `<tr><td>${nom(x.caudal)} · ${nom(x.previa)} · ${nom(x.lluvia)} · ${nom(x.tendencia)}</td><td>${nom(x.nivel)}</td><td class="n" style="white-space:nowrap"><span class="barra-regla" style="width:${Math.round(60 * x.fuerza / maxF)}px"></span> ${f(x.fuerza, 2)}</td></tr>`).join("") + "</tbody></table></div>" +
     `<p class="nota">Mamdani: la fuerza de cada regla es el mínimo de sus cuatro pertenencias (Y); las reglas con el mismo consecuente se unen con el máximo y la salida se defuzzifica por centroide.</p>`;
-  $("ins-cadena").innerHTML = `C del difuso <b>${f(ins.C_difuso, 3)}</b> × escala de calibración <b>${f(ins.escala_c, 2)}</b> × compuerta de humedad <b>${f(ins.G, 2)}</b> (W = ${f(ins.humedad, 0)} mm) = <b>C = ${f(ins.C_final, 3)}</b>. ` +
+  $("ins-cadena").innerHTML = `C del difuso <b>${f(ins.C_difuso, 3)}</b> × escala de calibración <b>${f(ins.escala_c, 3)}</b> × compuerta de humedad <b>${f(ins.G, 3)}</b> (W = ${f(ins.humedad, 0)} mm) = <b>C = ${f(ins.C_final, 3)}</b>. ` +
     `Es decir, el ${pct(ins.C_final, 1)} de esa lluvia llega rápido al río; el resto se infiltra y alimenta el caudal base.`;
 }
 async function iniSimulador() {
@@ -375,7 +375,7 @@ async function iniDifuso() {
   $("gate-nota").innerHTML = `G va de ${f(g.g0, 2)} (cuenca sin recargar) a 1 (recargada). Con el caudal bajo hace falta mucha más lluvia acumulada para recargarla: el umbral es ${f(g.a_seca, 0)} mm (frente a ${f(g.a_humeda, 0)} mm) y la transición dura ${f(g.ancho, 0)} mm. Es una pertenencia difusa a «cuenca recargada» cuyo umbral depende del conjunto difuso «caudal bajo»: la parte del sistema que más aporta a la exactitud (pestaña 4).`;
   const sel = $("filtro-regla"); ["bajo", "medio", "alto", "muy_alto"].forEach((n) => sel.insertAdjacentHTML("beforeend", `<option value="${n}">${nom(n)}</option>`));
   const pinta = () => { const v = sel.value, rs = DEF.reglas.filter((r) => !v || r.nivel === v);
-    $("dif-reglas").innerHTML = `<table><thead><tr><th>#</th><th>Caudal previo</th><th>Humedad previa</th><th>Lluvia</th><th>Tendencia</th><th>C</th></tr></thead><tbody>${rs.map((r) => `<tr><td>${DEF.reglas.indexOf(r) + 1}</td><td>${nom(r.caudal)}</td><td>${nom(r.previa)}</td><td>${nom(r.lluvia)}</td><td>${nom(r.tendencia)}</td><td><b>${nom(r.nivel)}</b></td></tr>`).join("")}</tbody></table>`; };
+    $("dif-reglas").innerHTML = `<table><thead><tr><th>#</th><th>Caudal previo</th><th>Lluvia previa</th><th>Lluvia</th><th>Tendencia</th><th>C</th></tr></thead><tbody>${rs.map((r) => `<tr><td>${DEF.reglas.indexOf(r) + 1}</td><td>${nom(r.caudal)}</td><td>${nom(r.previa)}</td><td>${nom(r.lluvia)}</td><td>${nom(r.tendencia)}</td><td><b>${nom(r.nivel)}</b></td></tr>`).join("")}</tbody></table>`; };
   sel.addEventListener("change", pinta); pinta();
 }
 
