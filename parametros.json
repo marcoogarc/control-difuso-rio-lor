@@ -252,7 +252,7 @@
     "adoptada": "2026-12-09",
     "validacion": "2023-2026 (ajuste 2016-2022): NSE 0,89, RMSE 8,8 m3/s; validación cruzada por años hidrológicos (448 episodios): NSE 0,88, RMSE 8,1 m3/s. Detalle en resultados/horarios/produccion/resumen.json",
     "parametros_anteriores": "resultados/horarios/BFINAL/parametros_horarios.json (sin realimentación)",
-    "nota_f": "f_infiltracion queda en su tope (1,0): el modelo absorbe en la escala de C y en f la lluvia que los pluviómetros no captan (factor de lluvia ~1,3 en el estudio F)"
+    "nota_f": "f_infiltracion queda en su tope (1,0): el modelo absorbe en la escala de C y en f agua que sale por el río y la lluvia medida no explica: lluvia no medida o agua almacenada que sale después (factor de lluvia ~1,3 en el estudio F; no distingue entre ambas)"
   },
   "realimentacion": true
 }

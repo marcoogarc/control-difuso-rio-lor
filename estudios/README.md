@@ -16,6 +16,7 @@ Cada decisión del modelo tiene detrás un script. Se ejecutan desde la raíz de
 | `diagnostico_residuos_a2.py` | ¿Queda en los datos algo que explique el error del pico? |
 | `informacion_para_alerta.py` | ¿Ayuda a decidir el aviso saber algo más que el pico previsto? |
 | `analisis_eventos_horarios.py` | Catálogo de episodios, efecto de los incendios y señales de nieve |
+| `estudio_nieve_episodios.py` | ¿Falta agua en las crecidas de invierno o sale más tarde? Balance de los 448 episodios, curva de masa del 22-29 de febrero de 2024 y contraste por altitud |
 | `verificar_calibracion_horaria.py` | ¿La simulación rápida de la calibración reproduce el modelo real? |
 | `difuso_vectorizado.py` | El sistema difuso en numpy; ejecutado, lo compara con scikit-fuzzy (tarda varios minutos) |
 | `descarga_previsiones_historicas.py` | Vuelve a descargar de Open-Meteo las previsiones pasadas |

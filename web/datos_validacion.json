@@ -401,7 +401,7 @@
      ]
     }
    ],
-   "conclusion": "Añadir variables o reglas a M1 no mejoraría de forma apreciable: lo que queda sin explicar es lo que tres pluviómetros no ven. La ganancia de la realimentación no vino de datos nuevos, sino de mantener al día durante la tormenta las entradas que M1 ya tenía. Lo único consistente es una sobrestimación de ~11 % con la cuenca muy seca.",
+   "conclusion": "Añadir variables o reglas a M1 no mejoraría de forma apreciable: lo que queda sin explicar es lo que tres pluviómetros no ven y el agua que la cuenca ya tenía y entrega más tarde. La ganancia de la realimentación no vino de datos nuevos, sino de mantener al día durante la tormenta las entradas que M1 ya tenía. Lo único consistente es una sobrestimación de ~11 % con la cuenca muy seca.",
    "fuente": "estudios/diagnostico_residuos_a2.py (con el sistema en uso)"
   }
  ]

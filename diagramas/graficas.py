@@ -201,6 +201,82 @@ def compuerta(c, tema="claro", movil=False):
     return L
 
 
+# ------------------------------------------------------------------ Figura 6.1 (memoria): el episodio del 22-29 de febrero de 2024
+def nieve_episodio(c=None):
+    """Lluvia, caudal y balance de agua del episodio de febrero de 2024. Los datos salen de estudios/estudio_nieve_episodios.py."""
+    import pandas as pd
+    ruta = os.path.join(RAIZ, "resultados", "nieve", "episodio_2024-02-22.csv")
+    d = pd.read_csv(ruta, index_col=0, parse_dates=True)
+    resumen = json.load(open(os.path.join(RAIZ, "resultados", "nieve", "resumen.json"), encoding="utf-8"))["episodio_2024_02_22"]
+    fases = resumen["fases"]
+    L = Lienzo(1000, 700)
+    t, gris, tam = L.t, L.t["tinta2"], F["p"]
+    n = len(d)                                              # 169 horas: de las 10:00 del 22 a las 10:00 del 29
+    h = np.arange(n)
+    x0, w = 78, 750
+    corte = [int(round((pd.Timestamp(f["inicio"]) - d.index[0]).total_seconds() / 3600)) for f in fases] + [n - 1]
+    ey = Ejes(L, x0, 150, w, 190, (0, n - 1), (0, 175))       # caudal
+    eb = Ejes(L, x0, 428, w, 200, (0, n - 1), (0, 100))       # acumulados
+    # franjas de las tres fases y su rótulo
+    for k, f in enumerate(fases):
+        nombre, a, b = f["fase"], corte[k], corte[k + 1]
+        if k == 1:
+            L.rect(ey.X(a), 56, ey.X(b) - ey.X(a), eb.y + eb.h - 56, fill=t["tinte_datos"])
+        centro = (ey.X(a) + ey.X(b)) / 2
+        cabeza, detalle = nombre.split(": ")[0], nombre.split(": ")[1]
+        L.texto(centro, 80, cabeza, tam=tam, color=gris, ancla="middle")
+        L.texto(centro, 104, f"{num(f['lluvia_mm'], 1)} → {num(f['escorrentia_obs_mm'], 1)} mm", tam=tam + 3, peso=700, ancla="middle")
+    L.texto(22, 36, "En cada tramo, milímetros de lluvia → milímetros que salen por el río:", tam=tam, color=gris)
+    for k in (1, 2):
+        for e in (ey, eb):
+            L.linea(ey.X(corte[k]), e.y, ey.X(corte[k]), e.y + e.h, t["eje"], 1.2, extra='stroke-dasharray="4 4"')
+    # días
+    dias = [(int(i), (d.index[0] + pd.Timedelta(hours=int(i))).strftime("%-d feb")) for i in range(n) if (d.index[0] + pd.Timedelta(hours=int(i))).hour == 0]
+    # a) lluvia (barras colgadas) y caudal
+    titulo_panel(L, 22, 130, "a", "Lluvia sobre la cuenca (mm/h) y caudal en Parada", " (m³/s)")
+    ancho_b = w / (n - 1)
+
+    def muestra(x, y, color, trazos, largo=26):
+        L.linea(x, y, x + largo, y, color, 3, extra='stroke-dasharray="7 4"' if trazos else "")
+    for i in range(n):
+        v = float(d.lluvia.iloc[i])
+        if v > 0:
+            L.rect(ey.X(i) - ancho_b / 2 + 0.4, ey.y, ancho_b - 0.8, min(v, 12) / 12 * 34, fill=t["datos"], extra='fill-opacity="0.7"')
+    ey.marcas_y([0, 50, 100, 150], tam=tam - 1)
+    ey.curva(h, d.q_obs.values, t["tinta"], sw=3)
+    ey.curva(h, d.q_sim.values, t["difuso"], sw=3, extra='stroke-dasharray="9 5"')
+    ey.base()
+    muestra(ey.X(115), ey.Y(150), t["tinta"], False)
+    L.texto(ey.X(115) + 34, ey.Y(150) + 5, f"río, pico de {num(resumen['pico_obs'], 0)} m³/s", tam=tam, peso=700)
+    muestra(ey.X(115), ey.Y(125), t["difuso"], True)
+    L.texto(ey.X(115) + 34, ey.Y(125) + 5, f"modelo, pico de {num(resumen['pico_sim'], 0)} m³/s", tam=tam, color=gris)
+    L.linea(x0 + w + 16, ey.y, x0 + w + 16, ey.y + 5 / 12 * 34, t["tinta3"], 1.6)           # escala de las barras de lluvia
+    L.texto(x0 + w + 24, ey.y + 5 / 12 * 34 - 1, "5 mm/h", tam=tam - 1, color=gris)
+    # b) balance acumulado
+    titulo_panel(L, 22, 408, "b", "Agua acumulada desde el inicio del episodio", " (mm)")
+    eb.marcas_y([0, 25, 50, 75, 100], tam=tam - 1)
+    eb.curva(h, d.lluvia_acum.values, t["datos"], sw=3.4)
+    eb.curva(h, d.esc_obs_acum.values, t["tinta"], sw=3)
+    eb.curva(h, d.esc_sim_acum.values, t["difuso"], sw=3, extra='stroke-dasharray="9 5"')
+    eb.base()
+    for v, color, texto, trazos in ((resumen["lluvia_mm"], t["datos"], "lluvia", False), (resumen["escorrentia_obs_mm"], t["tinta"], "río", False), (resumen["escorrentia_sim_mm"], t["difuso"], "modelo", True)):
+        muestra(x0 + w + 8, eb.Y(v), color, trazos, largo=20)
+        L.texto(x0 + w + 34, eb.Y(v) + 5, f"{texto} {num(v, 1)} mm", tam=tam, peso=700 if texto == "río" else 400, color=None if texto == "río" else gris)
+    # lo que aún no ha salido al terminar la primera fase
+    i1 = corte[1] - 1                                       # última hora de la primera fase
+    lluvia1, rio1 = float(d.lluvia_acum.iloc[i1]), float(d.esc_obs_acum.iloc[i1])
+    xb = eb.X(i1) - 9
+    L.linea(xb, eb.Y(lluvia1), xb, eb.Y(rio1), t["tinta3"], 1.6)
+    for v in (lluvia1, rio1):
+        L.linea(xb - 5, eb.Y(v), xb + 5, eb.Y(v), t["tinta3"], 1.6)
+    L.texto(xb - 10, eb.Y((lluvia1 + rio1) / 2) - 2, f"{num(lluvia1 - rio1, 1)} mm", tam=tam, peso=700, ancla="end", halo=t["fondo"])
+    L.texto(xb - 10, eb.Y((lluvia1 + rio1) / 2) + 17, "sin salir por el río", tam=tam, color=gris, ancla="end", halo=t["fondo"])
+    eb.marcas_x([i for i, _ in dias], tam=tam - 1, textos=[x for _, x in dias])
+    L.texto(x0 + w / 2, 692, "hora local, de las 10:00 del 22 de febrero de 2024 a las 10:00 del 29", tam=tam, color=gris, ancla="middle")
+    # clave de las líneas del panel a
+    return L
+
+
 # ------------------------------------------------------------------ M3 (README)
 def m3(c, tema="claro", movil=False):
     """Los tres conjuntos de r = pico previsto / nivel y la probabilidad que resulta de ellos."""

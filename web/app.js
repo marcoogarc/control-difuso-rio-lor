@@ -410,10 +410,10 @@ async function iniDatos() {
     <article class="caja"><div class="caja-cab"><div><h2>Qué sabe y qué no sabe hacer el sistema</h2></div></div><ul class="lista">
       <li><b>Funciona</b> con la cuenca húmeda y con crecidas: la validación horaria 2023-2026 acierta el 86 % del pico de las crecidas ≥ 60 m³/s y detecta 10 de 14 de las ≥ 95 m³/s, aunque en un episodio concreto puede quedarse muy corto (el 25-feb-2024 hubo 164 m³/s y salen unos 57).</li>
       <li><b>No sabe</b> qué lluvia llegará: el error de la previsión de lluvia es el principal límite. Infravalora ~19 % de media (24 % en la cabecera) y a 4 días ya no sirve.</li>
-      <li><b>Error irreducible del pico: ±30 %.</b> Con todas las variables conocidas al empezar un episodio solo se explica el 2-7 % de ese error: lo demás depende de lo que 3 pluviómetros no ven.</li>
+      <li><b>Error irreducible del pico: ±30 %.</b> Con todas las variables conocidas al empezar un episodio solo se explica el 2-7 % de ese error: lo demás depende de lo que 3 pluviómetros no ven y de cuándo sale el agua que la cuenca ya tenía almacenada.</li>
       <li><b>Cuenca muy seca:</b> tiende a sobrestimar (~11 % en mediana). La ola de noviembre de 2026 (real 20 m³/s) sale a unos 41.</li>
       <li><b>Por encima de 176 m³/s no hay datos</b>: todo lo que diga ahí es extrapolación.</li>
-      <li><b>Nieve:</b> sin temperatura no puede modelarse; en los datos no hay indicios claros de caudal que falte en invierno, pero tampoco puede descartarse.</li>
+      <li><b>Nieve y agua almacenada:</b> sin temperatura no puede modelarse. El agua que el modelo no reproduce en las crecidas de invierno no es lluvia que falte: en ningún episodio sale más agua de la medida, y en febrero de 2024 el río soltó tarde y de golpe el 62 % de la lluvia. Puede ser deshielo, suelo o acuífero; con lluvia y caudal no se separan.</li>
       <li><b>Incendios (julio de 2022, 27 % de la cuenca):</b> no se detecta un efecto robusto (factor ×1,05, intervalo del 90 % de ×0,88 a ×1,27). No se descarta hasta un +25 %.</li>
       <li><b>Datos en vivo:</b> esta versión trabaja con datos archivados; la lectura automática del portal SAIH no se incluye.</li>
       <li>No sustituye a los avisos oficiales de la CHMS ni de Protección Civil.</li></ul></article>

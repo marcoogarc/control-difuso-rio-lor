@@ -42,6 +42,8 @@ def figuras(c):
     yield "conjuntos-documento", graficas.conjuntos(c), conjuntos_alt
     yield "centroide-documento", graficas.centroide(c), "Dos reglas activadas, su unión y el centroide"
     yield "compuerta-documento", graficas.compuerta(c), "Grado de cuenca recargada según la humedad y el caudal"
+    if os.path.exists(os.path.join(RAIZ, "resultados", "nieve", "resumen.json")):
+        yield "nieve-documento", graficas.nieve_episodio(), "Lluvia, caudal y agua acumulada del episodio de febrero de 2024"
     if os.path.exists(os.path.join(RAIZ, "datos", "cuenca_incendios.json")):
         yield "mapa-documento", graficas.mapa(c), "Mapa de la cuenca con pluviómetros y áreas quemadas"
 

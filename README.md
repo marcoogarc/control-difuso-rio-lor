@@ -149,7 +149,8 @@ La realimentación no mejora los avisos cuando la lluvia es la prevista: a 1 dí
 - El error del pico ronda el ±30 %: las crecidas grandes se quedan cortas y con la cuenca muy seca se pasa.
 - Tres pluviómetros para 367 km² (uno de ellos, solo desde junio de 2026: antes de esa fecha hay dos reales y uno imputado), y la previsión de lluvia se queda de media un 19 % corta.
 - La ventana útil de predicción es de 48 a 72 horas.
-- No se ha detectado efecto de los incendios (factor ×1,05, intervalo del 90 %: 0,88 a 1,27) ni indicios claros de nieve.
+- No se ha detectado efecto de los incendios (factor ×1,05, intervalo del 90 %: 0,88 a 1,27) y la nieve no se puede separar sin temperatura: el agua que el modelo no reproduce en las crecidas de invierno no es lluvia que falte (en ningún episodio sale más agua de la medida), sino agua que la cuenca ya tenía y entrega tarde (deshielo, suelo o acuífero); véase `estudios/estudio_nieve_episodios.py`.
+  ![Episodio de febrero de 2024: la lluvia cae primero y el río la entrega después](docs/figuras/nieve-episodio.png)
 - La versión publicada trabaja con datos archivados: la lectura automática del portal SAIH no se incluye.
 
 ## Reproducir

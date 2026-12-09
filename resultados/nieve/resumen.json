@@ -1,0 +1,146 @@
+{
+ "balance": {
+  "episodios": 448,
+  "C_max": 0.9757926855016048,
+  "mayores_que_1": 0,
+  "mayores_que_0_5_frio": 26,
+  "n_frio": 256,
+  "mayores_que_0_5_calido": 1,
+  "n_calido": 192
+ },
+ "subestimacion": {
+  "frio": 27,
+  "n_frio": 256,
+  "calido": 5,
+  "n_calido": 192,
+  "p_fisher": 0.0012817093069569675
+ },
+ "mayores_subestimaciones": [
+  {
+   "inicio": "2019-01-22 06:00:00",
+   "lluvia_mm": 32.349999999999994,
+   "C": 0.5892355793280404,
+   "caudal_previo": 8.3,
+   "razon_pico": 4.139518900343642
+  },
+  {
+   "inicio": "2024-11-20 03:00:00",
+   "lluvia_mm": 27.4,
+   "C": 0.29208257706830437,
+   "caudal_previo": 6.35,
+   "razon_pico": 3.5735430157261794
+  },
+  {
+   "inicio": "2025-11-22 18:00:00",
+   "lluvia_mm": 28.599999999999998,
+   "C": 0.4456678688868417,
+   "caudal_previo": 6.15,
+   "razon_pico": 3.228708791208791
+  },
+  {
+   "inicio": "2024-02-22 10:00:00",
+   "lluvia_mm": 98.5,
+   "C": 0.6223498021000688,
+   "caudal_previo": 9.72,
+   "razon_pico": 3.156165962351133
+  },
+  {
+   "inicio": "2020-12-03 17:00:00",
+   "lluvia_mm": 80.45,
+   "C": 0.2522423006533328,
+   "caudal_previo": 4.4,
+   "razon_pico": 2.852126607319486
+  },
+  {
+   "inicio": "2021-11-30 23:00:00",
+   "lluvia_mm": 126.6,
+   "C": 0.45953942364189715,
+   "caudal_previo": 4.04,
+   "razon_pico": 2.6825440528634363
+  },
+  {
+   "inicio": "2017-12-25 17:00:00",
+   "lluvia_mm": 65.85,
+   "C": 0.2620309195023511,
+   "caudal_previo": 3.87,
+   "razon_pico": 2.1726443768996964
+  },
+  {
+   "inicio": "2022-11-15 04:00:00",
+   "lluvia_mm": 127.45,
+   "C": 0.3381426125466441,
+   "caudal_previo": 4.04,
+   "razon_pico": 2.127255460588794
+  },
+  {
+   "inicio": "2021-01-20 04:00:00",
+   "lluvia_mm": 130.95,
+   "C": 0.7962030537609734,
+   "caudal_previo": 10.15,
+   "razon_pico": 2.109670448406267
+  },
+  {
+   "inicio": "2017-03-03 09:00:00",
+   "lluvia_mm": 24.6,
+   "C": 0.3357923084213971,
+   "caudal_previo": 6.98,
+   "razon_pico": 2.106256206554121
+  }
+ ],
+ "mayores_subestimaciones_resumen": {
+  "arranque_seco": 7,
+  "ene_mar": 4
+ },
+ "episodio_2024_02_22": {
+  "fases": [
+   {
+    "fase": "22-24 feb: llueve y el río casi no sube",
+    "inicio": "2024-02-22 10:00:00",
+    "fin": "2024-02-24 23:00:00",
+    "lluvia_mm": 42.35,
+    "escorrentia_obs_mm": 3.3698667526966504,
+    "escorrentia_sim_mm": 3.4987998915543397
+   },
+   {
+    "fase": "25-26 feb: la crecida",
+    "inicio": "2024-02-25 00:00:00",
+    "fin": "2024-02-26 23:00:00",
+    "lluvia_mm": 55.999999999999964,
+    "escorrentia_obs_mm": 36.5941685186124,
+    "escorrentia_sim_mm": 15.611467702714835
+   },
+   {
+    "fase": "27-29 feb: sin lluvia, el río sigue entregando",
+    "inicio": "2024-02-27 00:00:00",
+    "fin": "2024-02-29 10:00:00",
+    "lluvia_mm": 0.14999999999999147,
+    "escorrentia_obs_mm": 21.337420235547746,
+    "escorrentia_sim_mm": 13.422529594094861
+   }
+  ],
+  "lluvia_mm": 98.49999999999996,
+  "escorrentia_obs_mm": 61.3014555068568,
+  "escorrentia_sim_mm": 32.532797188364036,
+  "caudal_previo": 9.72,
+  "pico_obs": 164.31,
+  "pico_sim": 57.25143031268189
+ },
+ "altitud": {
+  "frío (nov-abr)": {
+   "n": 144,
+   "efecto": 0.8556607467236225,
+   "ic90": [
+    0.0717989587513069,
+    1.6446425275314007
+   ]
+  },
+  "cálido (may-oct)": {
+   "n": 75,
+   "efecto": -0.17765854001606302,
+   "ic90": [
+    -0.64387432719694,
+    0.2732107818894004
+   ]
+  }
+ }
+}
