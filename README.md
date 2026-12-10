@@ -4,6 +4,7 @@
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
 ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-2ea44f)
+[![Pruebas](https://github.com/marcoogarc/control-difuso-rio-lor/actions/workflows/tests.yml/badge.svg)](https://github.com/marcoogarc/control-difuso-rio-lor/actions/workflows/tests.yml)
 
 ![Simulador: según aumenta la lluvia suben el caudal previsto y la probabilidad de cruzar cada nivel](docs/demo.gif)
 
@@ -37,7 +38,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. No necesita claves y sin conexión funciona con los datos archivados del repositorio. Para leer el río en vivo, instala además el navegador de Playwright (`python -m playwright install chromium`) y pulsa «Actualizar ahora»: véase [Datos en vivo](#datos-en-vivo). Probado con Python 3.12. Opciones: `--puerto 9000` y `--no-abrir`.
+Se abre en `http://127.0.0.1:8765`, solo accesible desde tu equipo. No necesita claves y sin conexión funciona con los datos archivados del repositorio. Para leer el río en vivo, instala además el navegador de Playwright (`python -m playwright install chromium`) y pulsa «Actualizar ahora»: véase [Datos en vivo](#datos-en-vivo). Probado con Python 3.12; las pruebas automáticas pasan en Linux, Windows y macOS. Opciones: `--puerto 9000` y `--no-abrir`.
 
 ## La aplicación
 
